@@ -12,7 +12,7 @@
 :root{
   --bg:#0a0a0f;--card:#16161f;--card2:#1e1e2a;--ink:#f0f0f5;--muted:#8a8a9a;
   --line:#2a2a3a;--accent:#6c5ce7;--accent2:#a29bfe;
-  --good:#00b894;--bad:#e17055;--warn:#fdcb6e;
+  --good:#00b894;--bad:#e17055;
   --safe-b:env(safe-area-inset-bottom,0px);
   --safe-t:env(safe-area-inset-top,0px);
   --radius:14px;
@@ -128,6 +128,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 .toast.ok{background:var(--good);border-color:var(--good);color:#fff}
 .toast.bad{background:var(--bad);border-color:var(--bad);color:#fff}
 
+/* ============ MODALS ============ */
 .modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.95);
   display:flex;align-items:stretch;justify-content:center;overscroll-behavior:contain}
 .modalBox{background:#000;width:100%;max-width:640px;display:flex;flex-direction:column;
@@ -136,54 +137,111 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 
 .modalHead{display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:10px 14px;border-bottom:1px solid var(--line);flex:none;background:var(--card)}
-.modalHead h3{margin:0;font-size:16px;color:var(--ink)}
+.modalHead h3{margin:0;font-size:16px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.ratioBadge{font-size:10px;font-weight:700;padding:3px 7px;border-radius:6px;
+  background:rgba(108,92,231,.25);color:var(--accent2);border:1px solid rgba(108,92,231,.4);letter-spacing:.04em}
 .modalHead .closeBtn{background:transparent;border:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;padding:6px 8px}
 
-.camStage{position:relative;background:#000;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.camStage video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
-.guide{position:absolute;inset:8%;border:2px dashed rgba(255,255,255,.85);border-radius:10px;pointer-events:none;
-  box-shadow:0 0 0 9999px rgba(0,0,0,.28)}
-.camMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  color:#fff;font-size:13px;line-height:1.55;text-align:center;padding:24px;background:rgba(0,0,0,.78)}
-.camBar{display:flex;align-items:center;justify-content:space-around;gap:8px;
-  padding:14px 16px;border-top:1px solid var(--line);flex:none;background:var(--card)}
-.shootBtn{width:68px;height:68px;border-radius:50%;background:var(--accent);border:4px solid #fff;
-  box-shadow:0 0 0 2px var(--accent),0 4px 14px rgba(0,0,0,.4);cursor:pointer;flex:none}
+/* ============ 3:4 CAMERA VIEWFINDER ============ */
+.camStage{
+  position:relative;background:#000;flex:1;min-height:0;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.camFrame{
+  position:relative;
+  width:min(100%, calc(64dvh * 0.75));
+  aspect-ratio:3 / 4;
+  background:#000;
+  overflow:hidden;
+  border-radius:8px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.08), 0 8px 28px rgba(0,0,0,.6);
+}
+@media(min-width:700px){
+  .camFrame{width:min(430px, 100%);}
+}
+.camFrame video{
+  width:100%;height:100%;object-fit:cover;display:block;background:#000;
+}
+.guide{
+  position:absolute;inset:7%;
+  border:2px dashed rgba(255,255,255,.88);
+  border-radius:8px;pointer-events:none;
+  box-shadow:0 0 0 9999px rgba(0,0,0,.26);
+}
+.guide::after{
+  content:"3:4";
+  position:absolute;right:8px;bottom:8px;
+  font-size:10px;font-weight:700;letter-spacing:.06em;
+  color:rgba(255,255,255,.85);background:rgba(0,0,0,.45);
+  padding:2px 6px;border-radius:4px;
+}
+.camMsg{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:13px;line-height:1.55;text-align:center;padding:18px;
+  background:rgba(0,0,0,.82);overflow-y:auto;
+}
+.camBar{
+  display:flex;align-items:center;justify-content:space-around;gap:8px;
+  padding:12px 16px;border-top:1px solid var(--line);flex:none;background:var(--card);
+}
+.shootBtn{
+  width:66px;height:66px;border-radius:50%;background:var(--accent);border:4px solid #fff;
+  box-shadow:0 0 0 2px var(--accent),0 4px 14px rgba(0,0,0,.4);cursor:pointer;flex:none;
+}
 .shootBtn:active{transform:scale(.94)}
-.camSideBtn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;
-  background:none;border:none;color:var(--ink);font:inherit;font-size:11px;padding:6px;cursor:pointer}
-.camSideBtn .ico{width:40px;height:40px;border-radius:50%;background:var(--card2);
-  display:flex;align-items:center;justify-content:center;font-size:18px}
+.camSideBtn{
+  flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;
+  background:none;border:none;color:var(--ink);font:inherit;font-size:11px;padding:6px;cursor:pointer;
+}
+.camSideBtn .ico{
+  width:40px;height:40px;border-radius:50%;background:var(--card2);
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+}
 .camSideBtn:active .ico{background:var(--line)}
 .camSideBtn.active .ico{background:var(--accent);color:#fff}
 
-.cropStage{flex:1;min-height:0;background:#1a1a25;display:flex;align-items:center;justify-content:center;
-  padding:12px;overflow:hidden;position:relative}
+/* ============ CROP ============ */
+.cropStage{
+  flex:1;min-height:0;background:#1a1a25;display:flex;align-items:center;justify-content:center;
+  padding:12px;overflow:hidden;position:relative;
+}
 .cropWrap{position:relative;flex:none;line-height:0;touch-action:none;box-shadow:0 4px 20px rgba(0,0,0,.6)}
 .cropWrap img{display:block;width:100%;height:100%;pointer-events:none}
 .cropWrap svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.handle{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;
+.handle{
+  position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;
   background:#fff;border:2.5px solid var(--accent);cursor:grab;touch-action:none;
-  box-shadow:0 2px 8px rgba(0,0,0,.6);z-index:2}
+  box-shadow:0 2px 8px rgba(0,0,0,.6);z-index:2;
+}
 .handle::before{content:"";position:absolute;inset:-16px}
 .handle:active{cursor:grabbing;background:#ffe9d6}
-.cropBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;
-  border-top:1px solid var(--line);flex:none;background:var(--card)}
-.cropBar .btn{flex:1;min-width:0;padding:11px 8px;border-radius:10px;font:inherit;font-size:13px;font-weight:700;
-  border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer}
+.cropBar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;
+  border-top:1px solid var(--line);flex:none;background:var(--card);
+}
+.cropBar .btn{
+  flex:1;min-width:0;padding:11px 8px;border-radius:10px;font:inherit;font-size:13px;font-weight:700;
+  border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;
+}
 .cropBar .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;flex:1.4}
 .cropBar .btn:active{opacity:.85}
 .cropBar .check{flex:none;padding:0;min-height:auto;font-size:12px}
 .cropHelp{padding:0 14px 10px;font-size:11px;color:var(--muted);text-align:center;flex:none;background:var(--card)}
 
-.processing{position:absolute;inset:0;background:rgba(0,0,0,.75);display:flex;flex-direction:column;
-  align-items:center;justify-content:center;color:#fff;font-size:13px;gap:12px;z-index:5}
-.spinner{width:36px;height:36px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;
-  border-radius:50%;animation:spin .8s linear infinite}
+.processing{
+  position:absolute;inset:0;background:rgba(0,0,0,.75);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;color:#fff;font-size:13px;gap:12px;z-index:5;
+}
+.spinner{
+  width:36px;height:36px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;
+  border-radius:50%;animation:spin .8s linear infinite;
+}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-.fileDrop{border:2px dashed var(--line);border-radius:14px;padding:32px 16px;text-align:center;
-  cursor:pointer;background:var(--card);transition:border .15s,background .15s;margin-bottom:12px}
+.fileDrop{
+  border:2px dashed var(--line);border-radius:14px;padding:32px 16px;text-align:center;
+  cursor:pointer;background:var(--card);transition:border .15s,background .15s;margin-bottom:12px;
+}
 .fileDrop:active{border-color:var(--accent);background:var(--card2)}
 .fileDrop .icon{font-size:36px;margin-bottom:8px}
 .fileDrop .label{font-size:14px;font-weight:600;color:var(--ink)}
@@ -252,10 +310,10 @@ input[type=file]{display:none}
   </header>
   <div class="panel-body">
     <button class="big-btn scan" id="startScanBtn" style="margin-bottom:12px">
-      📷 Open scanner camera
+      📷 Open 3:4 scanner camera
     </button>
     <div id="scanPhotoList" class="photoList"></div>
-    <div id="scanEmpty" class="hint">No pages scanned yet. Tap “Open scanner camera” to start.</div>
+    <div id="scanEmpty" class="hint">No pages scanned yet. Tap “Open 3:4 scanner camera” to start.</div>
 
     <div class="filename-card" style="margin-top:14px">
       <div class="field">
@@ -546,17 +604,19 @@ input[type=file]{display:none}
   </div>
 </div>
 
-<!-- CAMERA MODAL -->
+<!-- CAMERA MODAL (3:4 viewfinder) -->
 <div class="modal" id="camModal" hidden>
   <div class="modalBox">
     <div class="modalHead">
-      <h3>Scanner camera</h3>
+      <h3>Scanner camera <span class="ratioBadge">3:4</span></h3>
       <button class="closeBtn" id="camClose">✕</button>
     </div>
     <div class="camStage">
-      <video id="camVideo" playsinline autoplay muted></video>
-      <div class="guide" id="camGuide"></div>
-      <div class="camMsg" id="camMsg" hidden></div>
+      <div class="camFrame" id="camFrame">
+        <video id="camVideo" playsinline autoplay muted></video>
+        <div class="guide" id="camGuide"></div>
+        <div class="camMsg" id="camMsg" hidden></div>
+      </div>
     </div>
     <div class="camBar">
       <button class="camSideBtn" id="camSwitch"><span class="ico">⇄</span>Flip</button>
@@ -687,7 +747,7 @@ function showCameraMessage(html){
   camMsg.hidden=false;
   camMsg.innerHTML="";
   const d=document.createElement("div");
-  d.style.maxWidth="340px";
+  d.style.maxWidth="320px";
   d.innerHTML=html;
   camMsg.append(d);
   camGuide.style.display="none";
@@ -695,22 +755,15 @@ function showCameraMessage(html){
 
 async function startCamera(){
   stopCamera();
-  camMsg.hidden=false;camMsg.textContent="Starting camera…";
+  camMsg.hidden=false;camMsg.textContent="Starting 3:4 camera…";
   camGuide.style.display="none";
 
   if(!isSecureOrigin()){
     showCameraMessage(`
-      <div style="font-weight:700;margin-bottom:8px">Scanner camera needs a secure page</div>
+      <div style="font-weight:700;margin-bottom:8px">Scanner camera needs HTTPS or localhost</div>
       <div style="font-size:12px;color:#ddd;line-height:1.55;margin-bottom:12px">
-        You are on <b>${location.protocol || "file://"}</b>.<br>
-        Chrome only allows live camera on <b>https://</b> or <b>http://localhost</b>.
-      </div>
-      <div style="font-size:11.5px;text-align:left;background:#1e1e2a;border-radius:10px;padding:10px;line-height:1.5;color:#fff;margin-bottom:12px">
-        <b>Offline on Android (Termux):</b><br>
-        <code>pkg install python</code><br>
-        <code>cd /sdcard/Download</code><br>
-        <code>python -m http.server 8080</code><br>
-        Then open:<br><code>http://localhost:8080/app.html</code>
+        Current origin: <b>${location.protocol || "file://"}</b><br>
+        Open via <b>http://localhost:8080/app.html</b> or an <b>https://</b> link for the live 3:4 scanner.
       </div>
       <button id="msgNativeBtn" style="padding:12px 20px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-weight:700;font-size:14px">
         Use phone camera app instead
@@ -728,9 +781,27 @@ async function startCamera(){
     return;
   }
 
+  /* Prefer native 3:4 portrait sensor stream */
   const constraintAttempts = [
-    { audio:false, video:{ facingMode:{ideal:facing}, width:{ideal:3840}, height:{ideal:2160}, focusMode:"continuous" } },
-    { audio:false, video:{ facingMode:{ideal:facing}, width:{ideal:1920}, height:{ideal:1080} } },
+    { audio:false, video:{
+        facingMode:{ideal:facing},
+        width:{ideal:1536}, height:{ideal:2048},
+        aspectRatio:{ideal:0.75}
+    }},
+    { audio:false, video:{
+        facingMode:{ideal:facing},
+        width:{ideal:1200}, height:{ideal:1600},
+        aspectRatio:{ideal:0.75}
+    }},
+    { audio:false, video:{
+        facingMode:{ideal:facing},
+        width:{ideal:1080}, height:{ideal:1440},
+        aspectRatio:{ideal:0.75}
+    }},
+    { audio:false, video:{
+        facingMode:{ideal:facing},
+        width:{ideal:1920}, height:{ideal:1080}
+    }},
     { audio:false, video:{ facingMode:{ideal:facing} } },
     { audio:false, video:true }
   ];
@@ -742,7 +813,6 @@ async function startCamera(){
       break;
     }catch(err){
       lastErr=err;
-      // If user denied permission, don't keep trying
       if(err && (err.name==="NotAllowedError" || err.name==="PermissionDeniedError")){
         break;
       }
@@ -774,7 +844,6 @@ async function startCamera(){
   camMsg.hidden=true;
   camGuide.style.display="";
 
-  // Torch capability
   const track=stream.getVideoTracks()[0];
   if(track && track.getCapabilities){
     const caps=track.getCapabilities();
@@ -799,13 +868,49 @@ $("#camTorch").onclick=async()=>{
     toast("Torch not supported on this device.","bad");
   }
 };
+
+/* Capture: center-crop the video sensor to match the visible 3:4 viewfinder */
+function captureFromVideo3x4(){
+  const vw=camVideo.videoWidth, vh=camVideo.videoHeight;
+  if(!vw||!vh)return null;
+
+  const targetAR=3/4;          /* 0.75 */
+  const videoAR=vw/vh;
+
+  let sx=0, sy=0, sw=vw, sh=vh;
+  if(videoAR > targetAR){
+    /* Video is wider than 3:4 -> crop left & right */
+    sw=Math.round(vh * targetAR);
+    sx=Math.round((vw - sw)/2);
+  }else if(videoAR < targetAR){
+    /* Video is taller/narrower than 3:4 -> crop top & bottom */
+    sh=Math.round(vw / targetAR);
+    sy=Math.round((vh - sh)/2);
+  }
+
+  /* Cap resolution to keep mobile crop responsive */
+  let outW=Math.round(sw), outH=Math.round(sh);
+  const MAX_H=2200;
+  if(outH > MAX_H){
+    const sc=MAX_H/outH;
+    outW=Math.max(1,Math.round(outW*sc));
+    outH=MAX_H;
+  }
+
+  const c=document.createElement("canvas");
+  c.width=outW;c.height=outH;
+  const ctx=c.getContext("2d",{alpha:false});
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,outW,outH);
+  ctx.drawImage(camVideo, sx, sy, sw, sh, 0, 0, outW, outH);
+  return c;
+}
+
 $("#camShoot").onclick=()=>{
   if(!camVideo.videoWidth||!camVideo.videoHeight){
     toast("Camera not ready yet.","bad");return;
   }
-  const c=document.createElement("canvas");
-  c.width=camVideo.videoWidth;c.height=camVideo.videoHeight;
-  c.getContext("2d").drawImage(camVideo,0,0,c.width,c.height);
+  const c=captureFromVideo3x4();
+  if(!c){toast("Could not capture frame.","bad");return}
   openCrop(c);
 };
 $("#camUseFile").onclick=()=>{closeScanner();camInput.click()};
