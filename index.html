@@ -3,330 +3,575 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0a0a0f">
+<meta name="theme-color" content="#F4ECD8">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Q PDF — All PDF Tools</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Q PDF — Classic PDF Studio</title>
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <style>
+/* ============================================================
+   DESIGN TOKENS  (single source of truth for the theme)
+   ============================================================ */
+@font-face{
+  font-family:"URW Bookman Local";
+  src:url("/fonts/URWBookman-Light.woff2") format("woff2"),
+      url("/fonts/URWBookman-Light.woff") format("woff"),
+      local("URW Bookman"), local("Bookman Old Style"), local("Bookman");
+  font-weight:400;font-style:normal;font-display:swap;
+}
 :root{
-  --bg:#0a0a0f;--card:#16161f;--card2:#1e1e2a;--ink:#f0f0f5;--muted:#8a8a9a;
-  --line:#2a2a3a;--accent:#6c5ce7;--accent2:#a29bfe;
-  --good:#00b894;--bad:#e17055;
+  --paper:#F4ECD8;
+  --paper-dark:#E8DCC0;
+  --paper-deep:#DDCFAC;
+  --ink:#2B1D14;
+  --ink-soft:#5A4636;
+  --accent:#7A1F1F;
+  --accent-hover:#5E1616;
+  --gold:#B8893B;
+  --gold-soft:#D8BE8A;
+  --success:#3F5E3A;
+  --error:#9B2C2C;
+  --shadow-ink:rgba(43,29,20,.22);
+  --font-body:"URW Bookman Local","Bookman Old Style","Bookman","URW Bookman","ITC Bookman",Georgia,"Times New Roman",serif;
+  --radius:4px;
   --safe-b:env(safe-area-inset-bottom,0px);
   --safe-t:env(safe-area-inset-top,0px);
-  --radius:14px;
+  --t-fast:180ms;
+  --t-med:240ms;
 }
+/* Sepia-night dark mode (not neutral grey) */
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#1E1610;
+    --paper-dark:#2A2016;
+    --paper-deep:#362A1C;
+    --ink:#F0E4CC;
+    --ink-soft:#C9B79A;
+    --accent:#9B3F30;
+    --accent-hover:#B04A3A;
+    --gold:#C9A45C;
+    --gold-soft:#8C6F3D;
+    --success:#7FA77A;
+    --error:#E08585;
+    --shadow-ink:rgba(0,0,0,.5);
+  }
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;min-height:100vh}
+html,body{margin:0;padding:0}
+body{
+  background-color:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:1rem;line-height:1.6;
+  min-height:100dvh;
+  -webkit-text-size-adjust:100%;
+  overscroll-behavior-y:none;
+}
+/* subtle paper grain */
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.07'/></svg>");
+  mix-blend-mode:multiply;
+}
+@media (prefers-color-scheme: dark){
+  body::before{mix-blend-mode:soft-light;opacity:.8}
+}
 img{-webkit-user-drag:none;user-select:none}
 [hidden]{display:none !important}
+button{font-family:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+::selection{background:var(--gold);color:var(--ink)}
+h1{font-size:2.25rem;line-height:1.15;letter-spacing:.02em;margin:0}
+h2{font-size:1.75rem;line-height:1.2;letter-spacing:.015em;margin:0}
+h3{font-size:1.25rem;line-height:1.25;margin:0}
+.small{font-size:.875rem}
 
-#home{padding:calc(14px + var(--safe-t)) 16px calc(30px + var(--safe-b));max-width:900px;margin:0 auto}
-.home-header{padding:6px 2px 14px}
-.home-header h1{font-size:28px;font-weight:800;margin:0;letter-spacing:-.02em;
-  background:linear-gradient(135deg,var(--accent2),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
-.home-header p{margin:4px 0 0;color:var(--muted);font-size:13px}
-.search-wrap{margin:6px 0 18px;position:relative}
+/* ============================================================
+   HOME
+   ============================================================ */
+#home{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:calc(18px + var(--safe-t)) 18px calc(34px + var(--safe-b))}
+.site-header{position:relative;text-align:center;padding:20px 10px 16px;margin:0 0 22px;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold)}
+.site-header::before{content:"";position:absolute;left:0;right:0;top:-4px;height:3px;background:var(--gold)}
+.site-header::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:3px;background:var(--gold)}
+.logotype{font-size:2.25rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;line-height:1.1}
+.logotype em{font-style:normal;color:var(--accent)}
+.ornament{color:var(--gold);font-size:1.05rem;line-height:1;margin:7px 0 5px;letter-spacing:.55em}
+.tagline{margin:0;color:var(--ink-soft);font-style:italic;font-size:.92rem}
+
+.search-wrap{position:relative;margin-bottom:22px}
+.search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--ink-soft);pointer-events:none}
 .search-wrap input{
-  width:100%;padding:12px 14px 12px 40px;border-radius:12px;border:1px solid var(--line);
-  background:var(--card);color:var(--ink);font-size:16px;outline:none;transition:border .15s;
+  width:100%;height:48px;padding:0 14px 0 42px;
+  font:inherit;font-size:1rem;color:var(--ink);
+  background:var(--paper-dark);
+  border:2px solid var(--ink);border-radius:var(--radius);
+  box-shadow:inset 0 2px 5px rgba(43,29,20,.12);
+  outline:none;
+  transition:border-color var(--t-fast), box-shadow var(--t-fast);
 }
-.search-wrap input:focus{border-color:var(--accent)}
-.search-wrap::before{content:"🔍";position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:15px;opacity:.6}
-.tools-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-@media(min-width:560px){.tools-grid{grid-template-columns:repeat(3,1fr)}}
-@media(min-width:800px){.tools-grid{grid-template-columns:repeat(4,1fr)}}
+.search-wrap input::placeholder{color:var(--ink-soft);font-style:italic}
+.search-wrap input:focus{border-color:var(--accent);box-shadow:inset 0 2px 5px rgba(43,29,20,.12),0 0 0 3px rgba(184,137,59,.35)}
+
+.tools-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(min-width:600px){.tools-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:860px){.tools-grid{grid-template-columns:repeat(4,1fr)}}
 .tool-card{
-  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-  padding:18px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;
-  cursor:pointer;transition:transform .1s,background .15s;font:inherit;color:inherit;
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:18px 12px 15px;cursor:pointer;color:inherit;text-align:center;
+  background:var(--paper-dark);
+  border:2px solid var(--ink);border-radius:var(--radius);
+  box-shadow:inset 0 0 0 1px rgba(184,137,59,.45), inset 0 0 22px rgba(43,29,20,.10), 0 3px 0 rgba(43,29,20,.28);
+  transition:transform var(--t-fast) ease, border-color var(--t-fast) ease, box-shadow var(--t-fast) ease;
 }
-.tool-card:active{transform:scale(.96);background:var(--card2)}
+.tool-card:hover{transform:translateY(-2px);border-color:var(--gold);box-shadow:inset 0 0 0 1px rgba(184,137,59,.6),0 8px 16px var(--shadow-ink)}
+.tool-card:active{transform:translateY(0);box-shadow:inset 0 0 0 1px rgba(184,137,59,.6),0 2px 0 rgba(43,29,20,.28)}
 .tool-card.hide{display:none}
 .tool-icon{
-  width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;
-  font-size:26px;box-shadow:0 4px 14px rgba(0,0,0,.35);
+  width:52px;height:52px;border-radius:50%;
+  display:grid;place-items:center;color:var(--accent);
+  border:2px solid var(--ink);
+  box-shadow:inset 0 0 0 3px var(--paper-dark), inset 0 0 0 4px var(--gold), 0 0 0 1px var(--ink);
+  background:var(--paper);
+  transition:color var(--t-fast), border-color var(--t-fast);
 }
-.tool-name{font-size:12.5px;font-weight:600;text-align:center;line-height:1.25;color:var(--ink)}
+.tool-card:hover .tool-icon{color:var(--accent-hover);border-color:var(--gold)}
+.tool-icon svg{width:25px;height:25px}
+.tool-name{display:block;font-size:.98rem;font-weight:700;letter-spacing:.05em;font-variant:small-caps;line-height:1.2}
+.tool-sub{display:block;font-size:.78rem;color:var(--ink-soft);font-style:italic;margin-top:2px}
 
-.panel{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}
+.site-footer{position:relative;margin-top:26px;padding-top:14px;text-align:center;border-top:1px solid var(--gold);color:var(--ink-soft);font-style:italic;font-size:.8rem}
+.site-footer::before{content:"";position:absolute;left:0;right:0;top:-4px;height:3px;background:var(--gold)}
+
+/* ============================================================
+   PANELS
+   ============================================================ */
+.panel{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--paper);animation:panelIn var(--t-med) ease}
+@keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .panel-header{
-  display:flex;align-items:center;gap:12px;padding:calc(12px + var(--safe-t)) 16px 12px;
-  border-bottom:1px solid var(--line);flex:none;background:var(--bg);
+  position:relative;display:flex;align-items:center;gap:12px;flex:none;
+  padding:calc(12px + var(--safe-t)) 16px 12px;
+  background:var(--paper-dark);
+  border-bottom:3px solid var(--gold);
 }
-.panel-header h2{font-size:17px;margin:0;font-weight:700}
+.panel-header::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:1px;background:var(--gold)}
 .back-btn{
-  background:var(--card);border:1px solid var(--line);color:var(--ink);
-  padding:8px 14px;border-radius:10px;font:inherit;font-size:13px;cursor:pointer;flex:none;
+  width:40px;height:40px;flex:none;display:grid;place-items:center;
+  background:var(--paper);color:var(--ink);
+  border:2px solid var(--ink);border-radius:var(--radius);
+  cursor:pointer;transition:background var(--t-fast),border-color var(--t-fast),transform 120ms;
 }
-.back-btn:active{background:var(--card2)}
-.panel-body{flex:1;overflow-y:auto;padding:16px 16px calc(30px + var(--safe-b));max-width:700px;margin:0 auto;width:100%}
+.back-btn:hover{border-color:var(--gold);background:var(--paper-dark)}
+.back-btn:active{transform:translateY(1px)}
+.back-btn svg{width:18px;height:18px}
+.panel-header h2{font-size:1.35rem;font-weight:700;letter-spacing:.05em;font-variant:small-caps;margin:0}
+.panel-body{flex:1;overflow-y:auto;padding:22px 16px calc(40px + var(--safe-b));max-width:720px;margin:0 auto;width:100%}
 
-.big-btn{
-  width:100%;padding:16px;border-radius:14px;border:none;font:inherit;font-size:16px;font-weight:700;
-  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
-  background:var(--accent);color:#fff;box-shadow:0 4px 16px rgba(108,92,231,.35);
-  transition:transform .08s;
+/* ============================================================
+   SHEETS / CARDS
+   ============================================================ */
+.sheet{
+  position:relative;background:var(--paper-dark);
+  border:2px solid var(--ink);border-radius:var(--radius);
+  padding:16px;margin-bottom:16px;
+  box-shadow:inset 0 0 0 1px rgba(184,137,59,.45), inset 0 0 26px rgba(43,29,20,.08);
 }
-.big-btn:active{transform:scale(.98)}
-.big-btn.scan{background:linear-gradient(135deg,#667eea,#764ba2)}
-.big-btn.good{background:var(--good);box-shadow:0 4px 16px rgba(0,184,148,.3)}
-.big-btn:disabled{opacity:.4;cursor:default;box-shadow:none}
+.sheet-title{
+  display:flex;align-items:center;gap:8px;
+  font-size:.82rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink-soft);margin:0 0 14px;padding-bottom:8px;
+  border-bottom:1px solid var(--gold);
+}
+.sheet-title svg{width:16px;height:16px;color:var(--accent);flex:none}
 
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
-.card-title{font-size:13px;font-weight:700;margin:0 0 10px;color:var(--ink)}
-.small{font-size:11.5px;color:var(--muted);line-height:1.45}
-.hint{font-size:11px;color:var(--muted);text-align:center;margin:8px 0 0;line-height:1.4}
+/* Filename */
+.filename-field label{display:block;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:7px}
+.input-wrap{position:relative}
+.input-wrap input{
+  width:100%;height:48px;padding:0 56px 0 14px;
+  font:inherit;font-size:1.05rem;font-weight:700;color:var(--ink);
+  background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
+  box-shadow:inset 0 2px 5px rgba(43,29,20,.12);outline:none;
+  transition:border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.input-wrap input:focus{border-color:var(--accent);box-shadow:inset 0 2px 5px rgba(43,29,20,.12),0 0 0 3px rgba(184,137,59,.35)}
+.input-wrap .ext{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:.95rem;font-weight:700;color:var(--ink-soft);pointer-events:none}
+.filename-hint{font-size:.78rem;color:var(--ink-soft);font-style:italic;margin-top:7px;text-align:right}
+.filename-hint b{font-style:normal;color:var(--ink);font-weight:700}
 
-.photoList{display:grid;gap:8px}
-.photoItem{display:flex;gap:10px;align-items:center;background:var(--card2);border-radius:10px;padding:8px}
-.thumb{width:52px;height:52px;object-fit:cover;background:#000;border-radius:6px;flex:none}
-.meta{flex:1;min-width:0}
-.meta .name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meta .sub{font-size:11px;color:var(--muted);margin-top:2px}
-.actions{display:flex;gap:4px;flex:none}
-.iconBtn{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);
-  font:inherit;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
-.iconBtn:active{background:var(--card2)}
-.iconBtn.danger{color:var(--muted)}
-
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.field{display:flex;flex-direction:column;gap:3px}
+/* Form grid */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}
 .field.full{grid-column:1/-1}
-.field label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.field label{font-size:.74rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-soft)}
 select,input[type=number],input[type=text]{
-  font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:9px;
-  background:var(--card2);color:var(--ink);width:100%;min-height:42px;outline:none;
-  -webkit-appearance:none;appearance:none;
+  width:100%;min-height:44px;padding:9px 11px;
+  font:inherit;font-size:.95rem;color:var(--ink);
+  background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
+  outline:none;-webkit-appearance:none;appearance:none;
+  box-shadow:inset 0 2px 4px rgba(43,29,20,.10);
+  transition:border-color var(--t-fast), box-shadow var(--t-fast);
 }
-select:focus,input:focus{border-color:var(--accent)}
-select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' fill='none' stroke='%238a8a9a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
-  background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
-.check{display:flex;align-items:center;gap:8px;font-size:13px;padding:9px 0;min-height:42px}
-.check input{width:20px;height:20px;accent-color:var(--accent);flex:none;margin:0}
+select:focus,input:focus{border-color:var(--accent);box-shadow:inset 0 2px 4px rgba(43,29,20,.10),0 0 0 3px rgba(184,137,59,.35)}
+select{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' fill='none' stroke='%23B8893B' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;
+}
 
-.filename-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
-.filename-card .field label{color:var(--accent2);font-size:11px}
-.filename-card input[type=text]{font-size:16px;font-weight:600;letter-spacing:.01em;background:var(--card2);border-color:var(--line)}
-.filename-card input[type=text]:focus{border-color:var(--accent)}
-.filename-ext{display:block;font-size:11px;color:var(--muted);margin-top:5px;text-align:right}
+/* Switch */
+.switch-row{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;font-size:.92rem}
+.switch-row input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.switch-track{width:44px;height:24px;flex:none;border-radius:12px;background:var(--paper);border:2px solid var(--ink);position:relative;transition:background var(--t-fast)}
+.switch-track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--ink);transition:transform var(--t-med) cubic-bezier(.2,.8,.2,1), background var(--t-fast)}
+.switch-row input:checked + .switch-track{background:var(--accent)}
+.switch-row input:checked + .switch-track::after{transform:translateX(20px);background:var(--paper)}
+.switch-row input:focus-visible + .switch-track{outline:2px solid var(--gold);outline-offset:2px}
 
-.preview-box{background:#000;border-radius:10px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px;overflow-x:auto;max-height:50vh}
-.page{background:#fff;position:relative;flex:none;box-shadow:0 3px 16px rgba(0,0,0,.5);overflow:hidden}
+/* Photo list */
+.photoList{display:grid;gap:9px}
+.photoItem{display:flex;gap:11px;align-items:center;background:var(--paper);border:1.5px solid var(--ink);border-radius:var(--radius);padding:8px;box-shadow:inset 0 0 0 1px rgba(184,137,59,.25)}
+.thumb{width:52px;height:52px;object-fit:cover;background:#17120D;border:1.5px solid var(--ink);border-radius:var(--radius);flex:none}
+.meta{flex:1;min-width:0}
+.meta .name{font-size:.9rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .sub{font-size:.76rem;color:var(--ink-soft);font-style:italic;margin-top:2px}
+.actions{display:flex;gap:4px;flex:none}
+.iconBtn{
+  width:32px;height:32px;padding:0;display:grid;place-items:center;
+  font:inherit;font-size:.95rem;color:var(--ink);
+  background:var(--paper);border:1.5px solid var(--ink);border-radius:var(--radius);
+  cursor:pointer;transition:background var(--t-fast),border-color var(--t-fast),color var(--t-fast);
+}
+.iconBtn:hover{background:var(--paper-dark);border-color:var(--gold)}
+.iconBtn:active{transform:translateY(1px)}
+.iconBtn.danger:hover{color:var(--error);border-color:var(--error)}
+
+/* Buttons */
+.big-btn{
+  width:100%;min-height:50px;padding:12px 16px;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  font:inherit;font-size:1rem;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;font-variant:small-caps;
+  color:var(--paper);background:var(--accent);
+  border:2px solid var(--ink);border-radius:var(--radius);
+  box-shadow:0 3px 0 var(--ink), inset 0 1px 0 rgba(255,255,255,.12);
+  cursor:pointer;transition:background var(--t-fast),transform 120ms,box-shadow 120ms;
+}
+.big-btn:hover{background:var(--accent-hover)}
+.big-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.big-btn:disabled{opacity:.45;cursor:default;transform:none;box-shadow:0 3px 0 var(--ink);filter:grayscale(.3)}
+.big-btn svg{width:19px;height:19px}
+
+/* Drop zone */
+.fileDrop{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  border:2px dashed var(--ink);border-radius:var(--radius);
+  padding:28px 16px;text-align:center;cursor:pointer;
+  background:var(--paper-dark);
+  box-shadow:inset 0 0 0 1px rgba(184,137,59,.25);
+  transition:border-color var(--t-fast),background var(--t-fast),transform 120ms;
+  margin-bottom:16px;
+}
+.fileDrop:hover{border-color:var(--accent);background:var(--paper)}
+.fileDrop:active{transform:translateY(1px)}
+.fileDrop .stamp{
+  width:56px;height:56px;border-radius:50%;
+  display:grid;place-items:center;color:var(--accent);
+  border:2px solid var(--ink);
+  box-shadow:inset 0 0 0 3px var(--paper-dark), inset 0 0 0 4px var(--gold);
+  margin-bottom:6px;
+}
+.fileDrop .stamp svg{width:26px;height:26px}
+.fileDrop .label{display:block;font-size:1rem;font-weight:700;letter-spacing:.04em;font-variant:small-caps}
+.fileDrop .sub{display:block;font-size:.8rem;color:var(--ink-soft);font-style:italic}
+
+/* Preview */
+.preview-box{
+  background:#17120D;
+  border:2px solid var(--ink);border-radius:var(--radius);
+  padding:16px;display:flex;flex-direction:column;align-items:center;gap:16px;
+  overflow-x:auto;max-height:52vh;
+  box-shadow:inset 0 0 0 1px rgba(184,137,59,.35), inset 0 0 30px rgba(0,0,0,.35);
+}
+.page{background:#FFFDF8;position:relative;flex:none;box-shadow:0 10px 24px rgba(0,0,0,.6);overflow:hidden}
 .page img{position:absolute;display:block;object-fit:contain}
 .borderBox{position:absolute;pointer-events:none}
 
+/* Empty / hints / status */
+.empty,.hint{font-size:.85rem;color:var(--ink-soft);font-style:italic;text-align:center;padding:14px 8px;line-height:1.5}
+.status{font-size:.85rem;color:var(--ink-soft);font-style:italic;text-align:center;margin:12px 0}
+.status.ok{color:var(--success);font-style:normal;font-weight:700}
+.status.bad{color:var(--error);font-style:normal;font-weight:700}
+
+/* Reorder page list */
+.pdfPageList{display:grid;gap:8px}
+.pdfPage{display:flex;align-items:center;gap:10px;padding:8px;background:var(--paper);border:1.5px solid var(--ink);border-radius:var(--radius);box-shadow:inset 0 0 0 1px rgba(184,137,59,.25)}
+.pdfPage .num{width:28px;height:28px;flex:none;display:grid;place-items:center;font-size:.8rem;font-weight:700;border:1.5px solid var(--ink);border-radius:50%;background:var(--paper-dark)}
+.pdfPage .thumb2{width:44px;height:56px;flex:none;display:grid;place-items:center;background:#17120D;color:var(--gold);border:1.5px solid var(--ink);border-radius:var(--radius);font-size:.72rem;font-weight:700;letter-spacing:.04em}
+.pdfPage .meta .name{font-size:.9rem;font-weight:700}
+.pdfPage .actions{margin-left:auto;display:flex;gap:5px}
+
+/* ============================================================
+   TOAST  (postal-stamp double border)
+   ============================================================ */
 .toast{
-  position:fixed;left:50%;top:calc(14px + var(--safe-t));transform:translateX(-50%) translateY(-120%);
-  background:var(--card2);color:var(--ink);padding:11px 18px;border-radius:24px;
-  font-size:13px;z-index:100;max-width:90vw;text-align:center;border:1px solid var(--line);
-  transition:transform .25s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.4);
+  position:fixed;left:50%;top:calc(16px + var(--safe-t));z-index:120;
+  transform:translateX(-50%) translateY(-160%);
+  background:var(--paper);color:var(--ink);
+  border:2px solid var(--ink);border-radius:var(--radius);
+  box-shadow:0 0 0 3px var(--paper), 0 0 0 4.5px var(--ink), 0 8px 22px rgba(43,29,20,.35);
+  padding:11px 18px;font-size:.88rem;font-weight:700;letter-spacing:.02em;
+  max-width:90vw;text-align:center;pointer-events:none;
+  transition:transform 260ms cubic-bezier(.2,.8,.2,1);
 }
 .toast.show{transform:translateX(-50%) translateY(0)}
-.toast.ok{background:var(--good);border-color:var(--good);color:#fff}
-.toast.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.toast.ok{border-color:var(--success);box-shadow:0 0 0 3px var(--paper),0 0 0 4.5px var(--success),0 8px 22px rgba(43,29,20,.35)}
+.toast.bad{border-color:var(--error);box-shadow:0 0 0 3px var(--paper),0 0 0 4.5px var(--error),0 8px 22px rgba(43,29,20,.35)}
 
-/* ============ MODALS ============ */
-.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.95);
-  display:flex;align-items:stretch;justify-content:center;overscroll-behavior:contain}
-.modalBox{background:#000;width:100%;max-width:640px;display:flex;flex-direction:column;
-  max-height:100%;padding-top:var(--safe-t);padding-bottom:var(--safe-b)}
-@media(min-width:700px){.modal{padding:20px;align-items:center}.modalBox{border-radius:14px;max-height:92vh;padding-top:0;padding-bottom:0}}
+/* ============================================================
+   MODALS
+   ============================================================ */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(20,14,10,.9);display:flex;align-items:stretch;justify-content:center;overscroll-behavior:contain}
+.modalBox{
+  position:relative;background:var(--paper);width:100%;max-width:680px;
+  display:flex;flex-direction:column;max-height:100%;
+  padding-top:var(--safe-t);padding-bottom:var(--safe-b);
+}
+@media(min-width:720px){
+  .modal{padding:22px;align-items:center;background:rgba(20,14,10,.72)}
+  .modalBox{
+    border:2px solid var(--ink);border-radius:var(--radius);
+    max-height:92vh;padding-top:0;padding-bottom:0;
+    box-shadow:0 0 0 4px var(--paper),0 0 0 6px var(--ink),0 24px 60px rgba(0,0,0,.55);
+  }
+}
+.cam-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;flex:none;background:var(--paper-dark);border-bottom:1px solid var(--gold)}
+.cam-top::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;background:var(--gold)}
+.cam-title{display:flex;align-items:center;gap:9px;font-size:1.05rem;font-weight:700;letter-spacing:.06em;font-variant:small-caps}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(122,31,31,.25);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.ratio-pill{font-size:.68rem;font-weight:700;letter-spacing:.08em;padding:2px 8px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink)}
+.icon-round{width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:border-color var(--t-fast),background var(--t-fast)}
+.icon-round:hover{border-color:var(--gold);background:var(--paper-dark)}
+.icon-round svg{width:16px;height:16px}
 
-.modalHead{display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:10px 14px;border-bottom:1px solid var(--line);flex:none;background:var(--card)}
-.modalHead h3{margin:0;font-size:16px;color:var(--ink);display:flex;align-items:center;gap:8px}
-.ratioBadge{font-size:10px;font-weight:700;padding:3px 7px;border-radius:6px;
-  background:rgba(108,92,231,.25);color:var(--accent2);border:1px solid rgba(108,92,231,.4);letter-spacing:.04em}
-.modalHead .closeBtn{background:transparent;border:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;padding:6px 8px}
+/* 3:4 scanner viewfinder */
+.cam-viewport{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px 16px;overflow:hidden;background:#17120D}
+.cam-frame{position:relative;width:min(100%, calc(58dvh * 0.75));aspect-ratio:3/4;background:#000;border:2px solid var(--gold);border-radius:var(--radius);overflow:hidden;box-shadow:0 0 0 1px #17120D,0 0 0 3px var(--ink),0 24px 60px rgba(0,0,0,.7)}
+@media(min-width:720px){.cam-frame{width:min(420px, calc(58dvh * 0.75))}}
+.cam-frame video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.cam-frame::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 60px rgba(0,0,0,.55)}
+.guide{position:absolute;inset:0;pointer-events:none}
+.corner{position:absolute;width:24px;height:24px;z-index:2;pointer-events:none;border:3px solid var(--gold);filter:drop-shadow(0 0 6px rgba(184,137,59,.8))}
+.corner.tl{top:6%;left:6%;border-right:none;border-bottom:none}
+.corner.tr{top:6%;right:6%;border-left:none;border-bottom:none}
+.corner.bl{bottom:6%;left:6%;border-right:none;border-top:none}
+.corner.br{bottom:6%;right:6%;border-left:none;border-top:none}
+.scan-line{position:absolute;left:7%;right:7%;height:2px;z-index:1;pointer-events:none;background:linear-gradient(90deg,transparent,var(--gold),transparent);box-shadow:0 0 10px rgba(184,137,59,.9);animation:scan 2.8s ease-in-out infinite}
+@keyframes scan{0%,100%{top:7%;opacity:.3}50%{top:92%;opacity:1}}
+.camMsg{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(23,18,13,.92);color:var(--paper);font-size:.86rem;line-height:1.55;text-align:center;overflow-y:auto}
+.camMsg .msg-title{font-size:1.05rem;font-weight:700;letter-spacing:.05em;font-variant:small-caps;margin-bottom:8px}
+.camMsg .msg-sub{font-size:.8rem;color:var(--gold-soft);margin-bottom:14px}
+.camMsg button{padding:11px 18px;font:inherit;font-weight:700;letter-spacing:.06em;font-variant:small-caps;text-transform:uppercase;font-size:.84rem;color:var(--paper);background:var(--accent);border:2px solid var(--paper);border-radius:var(--radius);cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.camMsg button:hover{background:var(--accent-hover)}
 
-/* ============ 3:4 CAMERA VIEWFINDER ============ */
-.camStage{
-  position:relative;background:#000;flex:1;min-height:0;
-  display:flex;align-items:center;justify-content:center;overflow:hidden;
-}
-.camFrame{
-  position:relative;
-  width:min(100%, calc(64dvh * 0.75));
-  aspect-ratio:3 / 4;
-  background:#000;
-  overflow:hidden;
-  border-radius:8px;
-  box-shadow:0 0 0 1px rgba(255,255,255,.08), 0 8px 28px rgba(0,0,0,.6);
-}
-@media(min-width:700px){
-  .camFrame{width:min(430px, 100%);}
-}
-.camFrame video{
-  width:100%;height:100%;object-fit:cover;display:block;background:#000;
-}
-.guide{
-  position:absolute;inset:7%;
-  border:2px dashed rgba(255,255,255,.88);
-  border-radius:8px;pointer-events:none;
-  box-shadow:0 0 0 9999px rgba(0,0,0,.26);
-}
-.guide::after{
-  content:"3:4";
-  position:absolute;right:8px;bottom:8px;
-  font-size:10px;font-weight:700;letter-spacing:.06em;
-  color:rgba(255,255,255,.85);background:rgba(0,0,0,.45);
-  padding:2px 6px;border-radius:4px;
-}
-.camMsg{
-  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  color:#fff;font-size:13px;line-height:1.55;text-align:center;padding:18px;
-  background:rgba(0,0,0,.82);overflow-y:auto;
-}
-.camBar{
-  display:flex;align-items:center;justify-content:space-around;gap:8px;
-  padding:12px 16px;border-top:1px solid var(--line);flex:none;background:var(--card);
-}
-.shootBtn{
-  width:66px;height:66px;border-radius:50%;background:var(--accent);border:4px solid #fff;
-  box-shadow:0 0 0 2px var(--accent),0 4px 14px rgba(0,0,0,.4);cursor:pointer;flex:none;
-}
-.shootBtn:active{transform:scale(.94)}
-.camSideBtn{
-  flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;
-  background:none;border:none;color:var(--ink);font:inherit;font-size:11px;padding:6px;cursor:pointer;
-}
-.camSideBtn .ico{
-  width:40px;height:40px;border-radius:50%;background:var(--card2);
-  display:flex;align-items:center;justify-content:center;font-size:18px;
-}
-.camSideBtn:active .ico{background:var(--line)}
-.camSideBtn.active .ico{background:var(--accent);color:#fff}
+.cam-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 30px 10px;flex:none;background:var(--paper-dark);border-top:1px solid var(--gold)}
+.cam-ctrl{flex:1;max-width:92px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;color:var(--ink-soft);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:4px}
+.cam-ctrl .ctrl-ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:2px solid var(--ink);color:var(--ink);transition:border-color var(--t-fast),background var(--t-fast),color var(--t-fast)}
+.cam-ctrl .ctrl-ico svg{width:20px;height:20px}
+.cam-ctrl:hover .ctrl-ico{border-color:var(--gold)}
+.cam-ctrl.active .ctrl-ico{background:var(--accent);border-color:var(--ink);color:var(--paper)}
+.shutter{width:76px;height:76px;flex:none;border-radius:50%;cursor:pointer;background:var(--paper);border:3px solid var(--ink);display:grid;place-items:center;box-shadow:0 0 0 3px var(--gold),0 6px 16px rgba(43,29,20,.35);transition:transform 120ms}
+.shutter::before{content:"";width:54px;height:54px;border-radius:50%;background:var(--accent);border:2px solid var(--ink);box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4px var(--ink);transition:transform 120ms,background var(--t-fast)}
+.shutter:hover::before{background:var(--accent-hover)}
+.shutter:active{transform:scale(.94)}
+.cam-bottom-row{display:flex;justify-content:center;padding:2px 16px 14px;flex:none;background:var(--paper-dark)}
+.ghost-link{background:none;border:none;color:var(--ink-soft);font:inherit;font-style:italic;font-size:.84rem;cursor:pointer;padding:8px 14px;border-radius:var(--radius);transition:color var(--t-fast),background var(--t-fast)}
+.ghost-link:hover{color:var(--accent);background:var(--paper)}
 
-/* ============ CROP ============ */
-.cropStage{
-  flex:1;min-height:0;background:#1a1a25;display:flex;align-items:center;justify-content:center;
-  padding:12px;overflow:hidden;position:relative;
-}
-.cropWrap{position:relative;flex:none;line-height:0;touch-action:none;box-shadow:0 4px 20px rgba(0,0,0,.6)}
+/* Crop */
+.cropStage{flex:1;min-height:0;position:relative;background:#17120D;display:flex;align-items:center;justify-content:center;padding:14px;overflow:hidden;box-shadow:inset 0 0 40px rgba(0,0,0,.4)}
+.cropWrap{position:relative;flex:none;line-height:0;touch-action:none;border:2px solid var(--gold);border-radius:var(--radius);overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.7)}
 .cropWrap img{display:block;width:100%;height:100%;pointer-events:none}
 .cropWrap svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.handle{
-  position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;
-  background:#fff;border:2.5px solid var(--accent);cursor:grab;touch-action:none;
-  box-shadow:0 2px 8px rgba(0,0,0,.6);z-index:2;
-}
-.handle::before{content:"";position:absolute;inset:-16px}
-.handle:active{cursor:grabbing;background:#ffe9d6}
-.cropBar{
-  display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;
-  border-top:1px solid var(--line);flex:none;background:var(--card);
-}
-.cropBar .btn{
-  flex:1;min-width:0;padding:11px 8px;border-radius:10px;font:inherit;font-size:13px;font-weight:700;
-  border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;
-}
-.cropBar .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;flex:1.4}
-.cropBar .btn:active{opacity:.85}
-.cropBar .check{flex:none;padding:0;min-height:auto;font-size:12px}
-.cropHelp{padding:0 14px 10px;font-size:11px;color:var(--muted);text-align:center;flex:none;background:var(--card)}
+.handle{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--paper);border:2.5px solid var(--accent);cursor:grab;touch-action:none;z-index:3;box-shadow:0 0 0 4px rgba(184,137,59,.35),0 3px 8px rgba(0,0,0,.5)}
+.handle::before{content:"";position:absolute;inset:-18px}
+.handle:active{cursor:grabbing;background:var(--gold-soft);transform:scale(1.05)}
+.cropHelp{padding:10px 16px 8px;font-size:.82rem;color:var(--ink-soft);font-style:italic;text-align:center;flex:none;background:var(--paper-dark);border-top:1px solid var(--gold)}
+.cropBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--gold);flex:none;background:var(--paper-dark)}
+.btn-crop{flex:1;min-width:0;min-height:44px;padding:0 12px;font:inherit;font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-variant:small-caps;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);cursor:pointer;box-shadow:0 2px 0 var(--ink);transition:background var(--t-fast),transform 120ms}
+.btn-crop:hover{background:var(--paper-dark)}
+.btn-crop:active{transform:translateY(1px);box-shadow:0 1px 0 var(--ink)}
+.btn-crop.primary{background:var(--accent);color:var(--paper);flex:1.5}
+.btn-crop.primary:hover{background:var(--accent-hover)}
+.cropBar .switch-row{flex:none;font-size:.82rem;gap:7px}
+.cropBar .switch-track{width:38px;height:22px}
+.cropBar .switch-track::after{width:14px;height:14px}
+.cropBar input:checked + .switch-track::after{transform:translateX(16px)}
 
-.processing{
-  position:absolute;inset:0;background:rgba(0,0,0,.75);display:flex;flex-direction:column;
-  align-items:center;justify-content:center;color:#fff;font-size:13px;gap:12px;z-index:5;
-}
-.spinner{
-  width:36px;height:36px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;
-  border-radius:50%;animation:spin .8s linear infinite;
-}
-@keyframes spin{to{transform:rotate(360deg)}}
+/* Ink-fill progress (no modern spinner) */
+.processing{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(23,18,13,.85);color:var(--paper);font-size:.85rem;letter-spacing:.04em;font-variant:small-caps}
+.ink-bar{width:170px;height:9px;border:1.5px solid var(--paper);position:relative;overflow:hidden}
+.ink-bar::after{content:"";position:absolute;top:0;bottom:0;left:0;width:100%;background:var(--gold);transform-origin:left;animation:inkFill 1.8s ease-in-out infinite}
+@keyframes inkFill{0%{transform:scaleX(0)}55%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:.15}}
 
-.fileDrop{
-  border:2px dashed var(--line);border-radius:14px;padding:32px 16px;text-align:center;
-  cursor:pointer;background:var(--card);transition:border .15s,background .15s;margin-bottom:12px;
+/* Responsive */
+@media(min-width:720px){
+  .panel-body{padding:24px 24px 48px}
+  .grid2{grid-template-columns:repeat(3,1fr)}
 }
-.fileDrop:active{border-color:var(--accent);background:var(--card2)}
-.fileDrop .icon{font-size:36px;margin-bottom:8px}
-.fileDrop .label{font-size:14px;font-weight:600;color:var(--ink)}
-.fileDrop .sub{font-size:11.5px;color:var(--muted);margin-top:4px}
-input[type=file]{display:none}
-
-.pdfPageList{display:grid;gap:6px;margin-top:10px}
-.pdfPage{display:flex;align-items:center;gap:10px;padding:8px;background:var(--card2);border-radius:8px}
-.pdfPage .num{font-size:11px;color:var(--muted);width:24px;flex:none;text-align:center;font-weight:700}
-.pdfPage .thumb2{width:44px;height:56px;object-fit:cover;background:#000;border-radius:4px;flex:none}
-.pdfPage .actions{margin-left:auto}
-
-.status{font-size:12px;color:var(--muted);text-align:center;margin:10px 0}
-.status.ok{color:var(--good)}
-.status.bad{color:var(--bad)}
 </style>
 </head>
 <body>
 
-<!-- HOME -->
+<!-- ================= HOME ================= -->
 <div id="home">
-  <header class="home-header">
-    <h1>Q PDF</h1>
-    <p>All PDF tools · 100% offline · no uploads</p>
+  <header class="site-header">
+    <div class="logotype">Q <em>PDF</em></div>
+    <div class="ornament" aria-hidden="true">❦ ✦ ❦</div>
+    <p class="tagline">Classic document studio — scan, merge &amp; refine, all offline</p>
   </header>
+
   <div class="search-wrap">
-    <input id="searchInput" placeholder="Search tools…" autocomplete="off">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="searchInput" placeholder="Search the toolkit…" autocomplete="off" aria-label="Search tools">
   </div>
-  <div class="tools-grid" id="toolsGrid">
+
+  <div class="tools-grid">
     <button class="tool-card" data-tool="scan">
-      <div class="tool-icon" style="background:linear-gradient(135deg,#667eea,#764ba2)">📷</div>
-      <div class="tool-name">Scan Document</div>
+      <span class="tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+          <path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/>
+          <path d="M7 12h10"/>
+        </svg>
+      </span>
+      <span class="tool-name">Scan Document</span>
+      <span class="tool-sub">3:4 camera &amp; crop</span>
     </button>
+
     <button class="tool-card" data-tool="image">
-      <div class="tool-icon" style="background:linear-gradient(135deg,#f093fb,#f5576c)">🖼️</div>
-      <div class="tool-name">Image to PDF</div>
+      <span class="tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <circle cx="8.5" cy="9.5" r="1.5"/>
+          <path d="M21 15l-4.5-4.5L9 18"/>
+        </svg>
+      </span>
+      <span class="tool-name">Image to PDF</span>
+      <span class="tool-sub">Photos to pages</span>
     </button>
+
     <button class="tool-card" data-tool="merge">
-      <div class="tool-icon" style="background:linear-gradient(135deg,#4facfe,#00f2fe)">🔗</div>
-      <div class="tool-name">Merge PDF</div>
+      <span class="tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 3h7a2 2 0 0 1 2 2v8"/>
+          <rect x="4" y="7" width="11" height="14" rx="2"/>
+          <path d="M15 12h5"/><path d="M17 9l3 3-3 3"/>
+        </svg>
+      </span>
+      <span class="tool-name">Merge PDF</span>
+      <span class="tool-sub">Combine files</span>
     </button>
+
     <button class="tool-card" data-tool="split">
-      <div class="tool-icon" style="background:linear-gradient(135deg,#43e97b,#38f9d7)">✂️</div>
-      <div class="tool-name">Split PDF</div>
+      <span class="tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+          <path d="M8.1 8.1L20 20"/><path d="M8.1 15.9L20 4"/>
+        </svg>
+      </span>
+      <span class="tool-name">Split PDF</span>
+      <span class="tool-sub">Extract pages</span>
     </button>
+
     <button class="tool-card" data-tool="rotate">
-      <div class="tool-icon" style="background:linear-gradient(135deg,#fa709a,#fee140)">🔄</div>
-      <div class="tool-name">Rotate PDF</div>
+      <span class="tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>
+        </svg>
+      </span>
+      <span class="tool-name">Rotate PDF</span>
+      <span class="tool-sub">Turn pages</span>
     </button>
+
     <button class="tool-card" data-tool="resize">
-      <div class="tool-icon" style="background:linear-gradient(135deg,#a8edea,#fed6e3)">📐</div>
-      <div class="tool-name">Resize PDF</div>
+      <span class="tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 3h6v6"/><path d="M9 21H3v-6"/>
+          <path d="M21 3l-7 7"/><path d="M3 21l7-7"/>
+        </svg>
+      </span>
+      <span class="tool-name">Resize PDF</span>
+      <span class="tool-sub">Change page size</span>
     </button>
+
     <button class="tool-card" data-tool="reorder">
-      <div class="tool-icon" style="background:linear-gradient(135deg,#ffecd2,#fcb69f)">↕️</div>
-      <div class="tool-name">Reorder Pages</div>
+      <span class="tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 4v16"/><path d="M4 7l3-3 3 3"/>
+          <path d="M17 20V4"/><path d="M14 17l3 3 3-3"/>
+        </svg>
+      </span>
+      <span class="tool-name">Reorder Pages</span>
+      <span class="tool-sub">Move pages</span>
     </button>
   </div>
+
+  <footer class="site-footer">Everything runs in this browser tab — no files are uploaded anywhere.</footer>
 </div>
 
-<!-- SCAN PANEL -->
+<!-- ================= SCAN PANEL ================= -->
 <div class="panel" id="panel-scan" hidden>
   <header class="panel-header">
-    <button class="back-btn" data-back>← Back</button>
+    <button class="back-btn" data-back aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
     <h2>Scan Document</h2>
   </header>
   <div class="panel-body">
-    <button class="big-btn scan" id="startScanBtn" style="margin-bottom:12px">
-      📷 Open 3:4 scanner camera
+    <button class="big-btn" id="startScanBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+        <path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+      Open 3:4 scanner camera
     </button>
-    <div id="scanPhotoList" class="photoList"></div>
-    <div id="scanEmpty" class="hint">No pages scanned yet. Tap “Open 3:4 scanner camera” to start.</div>
 
-    <div class="filename-card" style="margin-top:14px">
-      <div class="field">
-        <label>File name</label>
-        <input id="scanFilename" type="text" value="scanned-document" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <span class="filename-ext">Saved as: <span id="scanFilenamePreview">scanned-document.pdf</span></span>
+    <div class="sheet" style="margin-top:16px">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Scanned pages
+      </div>
+      <div id="scanPhotoList" class="photoList"></div>
+      <div id="scanEmpty" class="empty">No pages scanned yet.</div>
+    </div>
+
+    <div class="sheet">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        File name
+      </div>
+      <div class="filename-field">
+        <label for="scanFilename">Output PDF name</label>
+        <div class="input-wrap">
+          <input id="scanFilename" type="text" value="scanned-document" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <span class="ext">.pdf</span>
+        </div>
+        <div class="filename-hint">Saved as <b id="scanFilenamePreview">scanned-document.pdf</b></div>
       </div>
     </div>
 
-    <div class="card" id="scanSettingsCard">
-      <p class="card-title">Page &amp; export settings</p>
+    <div class="sheet">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Page &amp; export settings
+      </div>
       <div class="grid2">
-        <div class="field"><label>Page size</label>
+        <div class="field"><label for="scanPageSize">Page size</label>
           <select id="scanPageSize">
             <option value="fit">Fit to photo</option>
             <option value="a4" selected>A4</option>
@@ -335,64 +580,96 @@ input[type=file]{display:none}
             <option value="custom">Custom</option>
           </select>
         </div>
-        <div class="field"><label>Margin (pt)</label>
+        <div class="field"><label for="scanMargin">Margin (pt)</label>
           <input id="scanMargin" type="number" min="0" max="300" value="28" step="1">
         </div>
-        <div class="field"><label>Border width (pt)</label>
+        <div class="field"><label for="scanBorder">Border width (pt)</label>
           <input id="scanBorder" type="number" min="0" max="20" value="1" step="0.25">
         </div>
-        <div class="field"><label>Border colour</label>
+        <div class="field"><label for="scanBorderColor">Border colour</label>
           <select id="scanBorderColor"><option value="black" selected>Black</option><option value="white">White</option></select>
         </div>
-        <div class="field"><label>Margin colour</label>
+        <div class="field"><label for="scanMarginColor">Margin colour</label>
           <select id="scanMarginColor"><option value="white" selected>White</option><option value="black">Black</option></select>
         </div>
-        <div class="field"><label>JPEG quality</label>
+        <div class="field"><label for="scanQuality">JPEG quality</label>
           <select id="scanQuality"><option value="1" selected>Maximum</option><option value=".97">Very high</option><option value=".90">High</option></select>
         </div>
-        <div class="check" style="grid-column:1/-1">
-          <input id="scanAutoOrient" type="checkbox" checked>
-          <label for="scanAutoOrient">Auto landscape pages</label>
+        <div class="field full">
+          <label class="switch-row">
+            <input id="scanAutoOrient" type="checkbox" checked>
+            <span class="switch-track"></span>
+            <span>Auto landscape pages</span>
+          </label>
         </div>
       </div>
     </div>
-    <div class="card" id="scanPreviewCard" style="display:none">
-      <p class="card-title">Preview</p>
+
+    <div class="sheet" id="scanPreviewCard" style="display:none">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+        Preview
+      </div>
       <div class="preview-box" id="scanPreview"></div>
     </div>
-    <button class="big-btn good" id="scanDownload" disabled style="margin-top:8px">
-      ⬇ Download PDF
+
+    <button class="big-btn" id="scanDownload" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+      Download PDF
     </button>
   </div>
 </div>
 
-<!-- IMAGE PANEL -->
+<!-- ================= IMAGE PANEL ================= -->
 <div class="panel" id="panel-image" hidden>
   <header class="panel-header">
-    <button class="back-btn" data-back>← Back</button>
+    <button class="back-btn" data-back aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
     <h2>Image to PDF</h2>
   </header>
   <div class="panel-body">
     <div class="fileDrop" id="imageDrop">
-      <div class="icon">🖼️</div>
-      <div class="label">Tap to choose images</div>
-      <div class="sub">JPG, PNG, WebP · multiple files allowed</div>
+      <span class="stamp" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/>
+        </svg>
+      </span>
+      <span class="label">Drop your images here</span>
+      <span class="sub">or tap to choose · JPG, PNG, WebP · multiple files allowed</span>
     </div>
-    <div id="imagePhotoList" class="photoList"></div>
-    <div id="imageEmpty" class="hint">No images added yet.</div>
 
-    <div class="filename-card" style="margin-top:14px">
-      <div class="field">
-        <label>File name</label>
-        <input id="imageFilename" type="text" value="images" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <span class="filename-ext">Saved as: <span id="imageFilenamePreview">images.pdf</span></span>
+    <div class="sheet">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Selected images
+      </div>
+      <div id="imagePhotoList" class="photoList"></div>
+      <div id="imageEmpty" class="empty">No images added yet.</div>
+    </div>
+
+    <div class="sheet">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        File name
+      </div>
+      <div class="filename-field">
+        <label for="imageFilename">Output PDF name</label>
+        <div class="input-wrap">
+          <input id="imageFilename" type="text" value="images" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <span class="ext">.pdf</span>
+        </div>
+        <div class="filename-hint">Saved as <b id="imageFilenamePreview">images.pdf</b></div>
       </div>
     </div>
 
-    <div class="card">
-      <p class="card-title">Page &amp; export settings</p>
+    <div class="sheet">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Page &amp; export settings
+      </div>
       <div class="grid2">
-        <div class="field"><label>Page size</label>
+        <div class="field"><label for="imgPageSize">Page size</label>
           <select id="imgPageSize">
             <option value="fit">Fit to photo</option>
             <option value="a4" selected>A4</option>
@@ -400,106 +677,163 @@ input[type=file]{display:none}
             <option value="legal">US Legal</option>
           </select>
         </div>
-        <div class="field"><label>Margin (pt)</label>
+        <div class="field"><label for="imgMargin">Margin (pt)</label>
           <input id="imgMargin" type="number" min="0" max="300" value="28">
         </div>
-        <div class="field"><label>Border width (pt)</label>
+        <div class="field"><label for="imgBorder">Border width (pt)</label>
           <input id="imgBorder" type="number" min="0" max="20" value="1" step="0.25">
         </div>
-        <div class="field"><label>JPEG quality</label>
+        <div class="field"><label for="imgQuality">JPEG quality</label>
           <select id="imgQuality"><option value="1" selected>Maximum</option><option value=".97">Very high</option><option value=".90">High</option></select>
         </div>
       </div>
     </div>
-    <div class="card" id="imagePreviewCard" style="display:none">
-      <p class="card-title">Preview</p>
+
+    <div class="sheet" id="imagePreviewCard" style="display:none">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+        Preview
+      </div>
       <div class="preview-box" id="imagePreview"></div>
     </div>
-    <button class="big-btn good" id="imageDownload" disabled style="margin-top:8px">
-      ⬇ Download PDF
+
+    <button class="big-btn" id="imageDownload" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+      Download PDF
     </button>
   </div>
 </div>
 
-<!-- MERGE PANEL -->
+<!-- ================= MERGE PANEL ================= -->
 <div class="panel" id="panel-merge" hidden>
   <header class="panel-header">
-    <button class="back-btn" data-back>← Back</button>
+    <button class="back-btn" data-back aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
     <h2>Merge PDF</h2>
   </header>
   <div class="panel-body">
     <div class="fileDrop" id="mergeDrop">
-      <div class="icon">🔗</div>
-      <div class="label">Tap to choose PDF files</div>
-      <div class="sub">Select 2 or more PDFs to combine</div>
+      <span class="stamp" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/>
+        </svg>
+      </span>
+      <span class="label">Drop your PDFs here</span>
+      <span class="sub">or tap to choose · select 2 or more files</span>
     </div>
-    <div id="mergeList" class="photoList"></div>
-    <div id="mergeEmpty" class="hint">No PDFs selected yet.</div>
 
-    <div class="filename-card" style="margin-top:14px">
-      <div class="field">
-        <label>File name</label>
-        <input id="mergeFilename" type="text" value="merged" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <span class="filename-ext">Saved as: <span id="mergeFilenamePreview">merged.pdf</span></span>
+    <div class="sheet">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Selected PDFs
+      </div>
+      <div id="mergeList" class="photoList"></div>
+      <div id="mergeEmpty" class="empty">No PDFs selected yet.</div>
+    </div>
+
+    <div class="sheet">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        File name
+      </div>
+      <div class="filename-field">
+        <label for="mergeFilename">Output PDF name</label>
+        <div class="input-wrap">
+          <input id="mergeFilename" type="text" value="merged" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <span class="ext">.pdf</span>
+        </div>
+        <div class="filename-hint">Saved as <b id="mergeFilenamePreview">merged.pdf</b></div>
       </div>
     </div>
 
-    <button class="big-btn good" id="mergeGo" disabled>🔗 Merge &amp; Download</button>
+    <button class="big-btn" id="mergeGo" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v18"/><path d="M16 3v18"/><path d="M3 12h18"/></svg>
+      Merge &amp; Download
+    </button>
     <div class="status" id="mergeStatus"></div>
   </div>
 </div>
 
-<!-- SPLIT PANEL -->
+<!-- ================= SPLIT PANEL ================= -->
 <div class="panel" id="panel-split" hidden>
   <header class="panel-header">
-    <button class="back-btn" data-back>← Back</button>
+    <button class="back-btn" data-back aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
     <h2>Split PDF</h2>
   </header>
   <div class="panel-body">
     <div class="fileDrop" id="splitDrop">
-      <div class="icon">✂️</div>
-      <div class="label">Tap to choose a PDF</div>
-      <div class="sub">Then pick the pages to extract</div>
+      <span class="stamp" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/>
+        </svg>
+      </span>
+      <span class="label">Drop your PDF here</span>
+      <span class="sub">or tap to choose · then pick pages to extract</span>
     </div>
     <div id="splitInfo" class="hint"></div>
-    <div class="card" id="splitRangeCard" style="display:none">
-      <p class="card-title">Pages to extract</p>
+    <div class="sheet" id="splitRangeCard" style="display:none">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Pages to extract
+      </div>
       <div class="field">
-        <label>Range (e.g. 1-3, 5, 7-9)</label>
+        <label for="splitRange">Range (e.g. 1-3, 5, 7-9)</label>
         <input id="splitRange" type="text" placeholder="1-3, 5, 7-9">
       </div>
     </div>
 
-    <div class="filename-card" style="margin-top:14px">
-      <div class="field">
-        <label>File name</label>
-        <input id="splitFilename" type="text" value="split-pages" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <span class="filename-ext">Saved as: <span id="splitFilenamePreview">split-pages.pdf</span></span>
+    <div class="sheet">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        File name
+      </div>
+      <div class="filename-field">
+        <label for="splitFilename">Output PDF name</label>
+        <div class="input-wrap">
+          <input id="splitFilename" type="text" value="split-pages" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <span class="ext">.pdf</span>
+        </div>
+        <div class="filename-hint">Saved as <b id="splitFilenamePreview">split-pages.pdf</b></div>
       </div>
     </div>
 
-    <button class="big-btn good" id="splitGo" disabled>✂️ Split &amp; Download</button>
+    <button class="big-btn" id="splitGo" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+      Split &amp; Download
+    </button>
     <div class="status" id="splitStatus"></div>
   </div>
 </div>
 
-<!-- ROTATE PANEL -->
+<!-- ================= ROTATE PANEL ================= -->
 <div class="panel" id="panel-rotate" hidden>
   <header class="panel-header">
-    <button class="back-btn" data-back>← Back</button>
+    <button class="back-btn" data-back aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
     <h2>Rotate PDF</h2>
   </header>
   <div class="panel-body">
     <div class="fileDrop" id="rotateDrop">
-      <div class="icon">🔄</div>
-      <div class="label">Tap to choose a PDF</div>
-      <div class="sub">Then rotate all pages</div>
+      <span class="stamp" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/>
+        </svg>
+      </span>
+      <span class="label">Drop your PDF here</span>
+      <span class="sub">or tap to choose · then rotate pages</span>
     </div>
-    <div class="card" id="rotateOptions" style="display:none">
-      <p class="card-title">Rotation</p>
+    <div class="sheet" id="rotateOptions" style="display:none">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+        Rotation
+      </div>
       <div class="grid2">
         <div class="field">
-          <label>Angle</label>
+          <label for="rotateAngle">Angle</label>
           <select id="rotateAngle">
             <option value="90">90° clockwise</option>
             <option value="180">180°</option>
@@ -507,7 +841,7 @@ input[type=file]{display:none}
           </select>
         </div>
         <div class="field">
-          <label>Apply to</label>
+          <label for="rotateWhich">Apply to</label>
           <select id="rotateWhich">
             <option value="all" selected>All pages</option>
             <option value="first">First page only</option>
@@ -517,36 +851,55 @@ input[type=file]{display:none}
       </div>
     </div>
 
-    <div class="filename-card" style="margin-top:14px">
-      <div class="field">
-        <label>File name</label>
-        <input id="rotateFilename" type="text" value="rotated" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <span class="filename-ext">Saved as: <span id="rotateFilenamePreview">rotated.pdf</span></span>
+    <div class="sheet">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        File name
+      </div>
+      <div class="filename-field">
+        <label for="rotateFilename">Output PDF name</label>
+        <div class="input-wrap">
+          <input id="rotateFilename" type="text" value="rotated" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <span class="ext">.pdf</span>
+        </div>
+        <div class="filename-hint">Saved as <b id="rotateFilenamePreview">rotated.pdf</b></div>
       </div>
     </div>
 
-    <button class="big-btn good" id="rotateGo" disabled>🔄 Rotate &amp; Download</button>
+    <button class="big-btn" id="rotateGo" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+      Rotate &amp; Download
+    </button>
     <div class="status" id="rotateStatus"></div>
   </div>
 </div>
 
-<!-- RESIZE PANEL -->
+<!-- ================= RESIZE PANEL ================= -->
 <div class="panel" id="panel-resize" hidden>
   <header class="panel-header">
-    <button class="back-btn" data-back>← Back</button>
+    <button class="back-btn" data-back aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
     <h2>Resize PDF</h2>
   </header>
   <div class="panel-body">
     <div class="fileDrop" id="resizeDrop">
-      <div class="icon">📐</div>
-      <div class="label">Tap to choose a PDF</div>
-      <div class="sub">Then choose a new page size</div>
+      <span class="stamp" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/>
+        </svg>
+      </span>
+      <span class="label">Drop your PDF here</span>
+      <span class="sub">or tap to choose · then pick a new page size</span>
     </div>
-    <div class="card" id="resizeOptions" style="display:none">
-      <p class="card-title">New page size</p>
+    <div class="sheet" id="resizeOptions" style="display:none">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+        New page size
+      </div>
       <div class="grid2">
         <div class="field">
-          <label>Page size</label>
+          <label for="resizeSize">Page size</label>
           <select id="resizeSize">
             <option value="a4" selected>A4</option>
             <option value="letter">US Letter</option>
@@ -554,7 +907,7 @@ input[type=file]{display:none}
           </select>
         </div>
         <div class="field">
-          <label>Mode</label>
+          <label for="resizeMode">Mode</label>
           <select id="resizeMode">
             <option value="fit" selected>Fit (preserve content)</option>
             <option value="stretch">Stretch to fill</option>
@@ -563,83 +916,135 @@ input[type=file]{display:none}
       </div>
     </div>
 
-    <div class="filename-card" style="margin-top:14px">
-      <div class="field">
-        <label>File name</label>
-        <input id="resizeFilename" type="text" value="resized" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <span class="filename-ext">Saved as: <span id="resizeFilenamePreview">resized.pdf</span></span>
+    <div class="sheet">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        File name
+      </div>
+      <div class="filename-field">
+        <label for="resizeFilename">Output PDF name</label>
+        <div class="input-wrap">
+          <input id="resizeFilename" type="text" value="resized" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <span class="ext">.pdf</span>
+        </div>
+        <div class="filename-hint">Saved as <b id="resizeFilenamePreview">resized.pdf</b></div>
       </div>
     </div>
 
-    <button class="big-btn good" id="resizeGo" disabled>📐 Resize &amp; Download</button>
+    <button class="big-btn" id="resizeGo" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+      Resize &amp; Download
+    </button>
     <div class="status" id="resizeStatus"></div>
   </div>
 </div>
 
-<!-- REORDER PANEL -->
+<!-- ================= REORDER PANEL ================= -->
 <div class="panel" id="panel-reorder" hidden>
   <header class="panel-header">
-    <button class="back-btn" data-back>← Back</button>
+    <button class="back-btn" data-back aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
     <h2>Reorder Pages</h2>
   </header>
   <div class="panel-body">
     <div class="fileDrop" id="reorderDrop">
-      <div class="icon">↕️</div>
-      <div class="label">Tap to choose a PDF</div>
-      <div class="sub">Then drag pages to reorder</div>
+      <span class="stamp" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/>
+        </svg>
+      </span>
+      <span class="label">Drop your PDF here</span>
+      <span class="sub">or tap to choose · then move pages up or down</span>
     </div>
     <div id="reorderList" class="pdfPageList"></div>
     <div class="hint" id="reorderHint" style="display:none">Use ↑ ↓ buttons to move pages.</div>
 
-    <div class="filename-card" style="margin-top:14px">
-      <div class="field">
-        <label>File name</label>
-        <input id="reorderFilename" type="text" value="reordered" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <span class="filename-ext">Saved as: <span id="reorderFilenamePreview">reordered.pdf</span></span>
+    <div class="sheet" style="margin-top:14px">
+      <div class="sheet-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        File name
+      </div>
+      <div class="filename-field">
+        <label for="reorderFilename">Output PDF name</label>
+        <div class="input-wrap">
+          <input id="reorderFilename" type="text" value="reordered" placeholder="my-document" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <span class="ext">.pdf</span>
+        </div>
+        <div class="filename-hint">Saved as <b id="reorderFilenamePreview">reordered.pdf</b></div>
       </div>
     </div>
 
-    <button class="big-btn good" id="reorderGo" disabled>↕️ Apply &amp; Download</button>
+    <button class="big-btn" id="reorderGo" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+      Apply &amp; Download
+    </button>
     <div class="status" id="reorderStatus"></div>
   </div>
 </div>
 
-<!-- CAMERA MODAL (3:4 viewfinder) -->
+<!-- ================= CAMERA MODAL ================= -->
 <div class="modal" id="camModal" hidden>
   <div class="modalBox">
-    <div class="modalHead">
-      <h3>Scanner camera <span class="ratioBadge">3:4</span></h3>
-      <button class="closeBtn" id="camClose">✕</button>
+    <div class="cam-top">
+      <div class="cam-title">
+        <span class="live-dot" aria-hidden="true"></span>
+        Scanner
+        <span class="ratio-pill">3:4</span>
+      </div>
+      <button class="icon-round" id="camClose" aria-label="Close scanner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
     </div>
-    <div class="camStage">
-      <div class="camFrame" id="camFrame">
+
+    <div class="cam-viewport">
+      <div class="cam-frame">
         <video id="camVideo" playsinline autoplay muted></video>
         <div class="guide" id="camGuide"></div>
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div class="scan-line" aria-hidden="true"></div>
         <div class="camMsg" id="camMsg" hidden></div>
       </div>
     </div>
-    <div class="camBar">
-      <button class="camSideBtn" id="camSwitch"><span class="ico">⇄</span>Flip</button>
-      <button class="shootBtn" id="camShoot" aria-label="Capture"></button>
-      <button class="camSideBtn" id="camTorch"><span class="ico">🔦</span>Torch</button>
-      <button class="camSideBtn" id="camUseFile"><span class="ico">🖼</span>Gallery</button>
+
+    <div class="cam-controls">
+      <button class="cam-ctrl" id="camSwitch">
+        <span class="ctrl-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h11a4 4 0 0 1 4 4v1"/><path d="M16 4l3 3-3 3"/>
+            <path d="M20 17H9a4 4 0 0 1-4-4v-1"/><path d="M8 20l-3-3 3-3"/>
+          </svg>
+        </span>
+        <span>Flip</span>
+      </button>
+      <button class="shutter" id="camShoot" aria-label="Capture"></button>
+      <button class="cam-ctrl" id="camTorch">
+        <span class="ctrl-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
+          </svg>
+        </span>
+        <span>Torch</span>
+      </button>
+    </div>
+    <div class="cam-bottom-row">
+      <button class="ghost-link" id="camUseFile">Choose from gallery instead</button>
     </div>
   </div>
 </div>
 
-<!-- CROP MODAL -->
+<!-- ================= CROP MODAL ================= -->
 <div class="modal" id="cropModal" hidden>
   <div class="modalBox">
-    <div class="modalHead">
-      <h3>Crop &amp; correct</h3>
-      <button class="closeBtn" id="cropRetake">Retake</button>
+    <div class="cam-top">
+      <div class="cam-title">Crop &amp; correct</div>
+      <button class="ghost-link" id="cropRetake">Retake</button>
     </div>
     <div class="cropStage" id="cropStage">
       <div class="cropWrap" id="cropWrap">
         <img id="cropImg" alt="Captured photo">
         <svg id="cropSvg" preserveAspectRatio="none">
-          <polygon id="cropPoly" points="" fill="rgba(255,255,255,.14)" stroke="#fff"
-                   stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
+          <polygon id="cropPoly" points="" fill="rgba(184,137,59,.14)" stroke="#E9D8B0" stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
         </svg>
         <div class="handle" data-i="0"></div>
         <div class="handle" data-i="1"></div>
@@ -647,17 +1052,19 @@ input[type=file]{display:none}
         <div class="handle" data-i="3"></div>
       </div>
       <div class="processing" id="cropProcessing" hidden>
-        <div class="spinner"></div>
+        <div class="ink-bar" aria-hidden="true"></div>
         <div>Correcting perspective…</div>
       </div>
     </div>
-    <div class="cropHelp">Drag the four white dots onto the page corners</div>
+    <div class="cropHelp">Drag the four glowing dots onto the page corners</div>
     <div class="cropBar">
-      <button class="btn" id="cropReset">Reset</button>
-      <label class="check" style="padding-bottom:0">
-        <input type="checkbox" id="cropEnhance" checked> Enhance
+      <button class="btn-crop" id="cropReset">Reset</button>
+      <label class="switch-row" style="flex:none">
+        <input type="checkbox" id="cropEnhance" checked>
+        <span class="switch-track"></span>
+        <span>Enhance</span>
       </label>
-      <button class="btn primary" id="cropApply">Add to PDF</button>
+      <button class="btn-crop primary" id="cropApply">Add to PDF</button>
     </div>
   </div>
 </div>
@@ -671,7 +1078,7 @@ input[type=file]{display:none}
 <input id="resizeInput" type="file" accept="application/pdf" style="display:none">
 <input id="reorderInput" type="file" accept="application/pdf" style="display:none">
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (()=>{"use strict";
@@ -679,11 +1086,12 @@ const $=s=>document.querySelector(s);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fmt=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(0)+" KB":(n/1048576).toFixed(1)+" MB";
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
+const escapeHtml=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let toastTimer=null;
 function toast(msg,type=""){
   const t=$("#toast");t.textContent=msg;t.className="toast show "+type;
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2400);
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2800);
 }
 function downloadBlob(blob,name){
   const url=URL.createObjectURL(blob);
@@ -692,8 +1100,134 @@ function downloadBlob(blob,name){
   setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},1500);
 }
 function hasPDFLib(){return typeof PDFLib!=="undefined" && PDFLib.PDFDocument}
+function friendlyErr(e){
+  const m=(e&&e.message)||"unknown";
+  if(/encrypt|password|decrypt/i.test(m)) return "This PDF is password-protected and cannot be processed.";
+  return m;
+}
 
-/* Filename handling */
+/* ============================================================
+   QPDF WATERMARK + UNIQUE PDF NUMBER
+   ============================================================ */
+const QPDF_WM_CONFIG={
+  enabled:true,
+  prefix:"QPDF",
+  fontSize:7,           // pt
+  margin:20,            // pt from right & bottom
+  opacity:0.7,
+  colorHex:"#5A4636",
+  includePageCount:false
+};
+const QPDF_STORE={counter:"qpdf.lastPdfNo",log:"qpdf.log"};
+
+function generatePdfNumber(){
+  let n=0;
+  try{ n=parseInt(localStorage.getItem(QPDF_STORE.counter)||"0",10)||0; }catch(_){}
+  n+=1;
+  try{ localStorage.setItem(QPDF_STORE.counter,String(n)); }catch(_){}
+  const seq=String(n).padStart(6,"0");
+  let suffix;
+  try{
+    const buf=new Uint8Array(2);
+    (window.crypto||window.msCrypto).getRandomValues(buf);
+    suffix=((buf[0]<<8)|buf[1]).toString(16).toUpperCase().padStart(4,"0").slice(-3);
+  }catch(_){
+    suffix=Math.floor(Math.random()*0xFFF).toString(16).toUpperCase().padStart(3,"0");
+  }
+  return seq+"-"+suffix;
+}
+function formatStamp(date){
+  const p2=v=>String(v).padStart(2,"0");
+  return {
+    time:p2(date.getHours())+":"+p2(date.getMinutes())+":"+p2(date.getSeconds()),
+    dmy:p2(date.getDate())+"-"+p2(date.getMonth()+1)+"-"+date.getFullYear(),
+    iso:date.toISOString()
+  };
+}
+function makeDocumentStamp(toolName){
+  const date=new Date();
+  const f=formatStamp(date);
+  return { pdfNo:generatePdfNumber(), time:f.time, dmy:f.dmy, iso:f.iso, toolName:toolName||"unknown" };
+}
+function logPdfGeneration(stamp,pages){
+  try{
+    let log=[];
+    try{ log=JSON.parse(localStorage.getItem(QPDF_STORE.log)||"[]"); }catch(_){}
+    if(!Array.isArray(log)) log=[];
+    log.push(Object.assign({},stamp,{pages:pages||0}));
+    if(log.length>500) log=log.slice(-500);
+    localStorage.setItem(QPDF_STORE.log,JSON.stringify(log));
+  }catch(_){}
+}
+function hexToRgb01(hex){
+  const m=/^#?([0-9a-f]{6})$/i.exec(hex||"");
+  if(!m) return {r:0.35,g:0.27,b:0.21};
+  const int=parseInt(m[1],16);
+  return { r:((int>>16)&255)/255, g:((int>>8)&255)/255, b:(int&255)/255 };
+}
+
+/* ONE reusable watermark utility — called for EVERY generated PDF */
+async function applyQpdfWatermark(doc,opts){
+  const cfg=Object.assign({},QPDF_WM_CONFIG,opts||{});
+  if(!cfg.enabled) return;
+  if(!hasPDFLib()) throw Error("pdf-lib is not loaded");
+  if(doc.__qpdfWatermarked) return;                 // never double-stamp the same output
+  const pages=doc.getPages();
+  if(!pages.length) return;
+
+  const { StandardFonts, rgb, degrees }=PDFLib;
+  // Times-Italic is a standard PDF font → always available in every viewer.
+  // (For embedded URW Bookman: load @pdf-lib/fontkit + embedFont(customBytes).)
+  const font=await doc.embedFont(StandardFonts.TimesRomanItalic);
+  const col=hexToRgb01(cfg.colorHex);
+  const color=rgb(col.r,col.g,col.b);
+  const size=cfg.fontSize, margin=cfg.margin;
+  const stamp=cfg.stamp||makeDocumentStamp(cfg.toolName||"unknown");
+  const total=pages.length;
+
+  pages.forEach((page,idx)=>{
+    const pageNo=idx+1;
+    let text=`${stamp.time} ${stamp.dmy} ${cfg.prefix}_${stamp.pdfNo}_P${pageNo}`;
+    if(cfg.includePageCount) text+=` of ${total}`;
+
+    // Account for /Rotate so the stamp sits at the visual bottom-right
+    const rotRaw=page.getRotation().angle||0;
+    const rot=(((Math.round(rotRaw/90)*90)%360)+360)%360;
+    const {width:W,height:H}=page.getSize();
+    const displayW=(rot===90||rot===270)?H:W;
+
+    const textW=font.widthOfTextAtSize(text,size);
+    const xdR=displayW-margin;
+    const xdL=Math.max(0,xdR-textW);
+    const yd=margin;
+
+    let x,y;
+    if(rot===0){ x=xdL; y=yd; }
+    else if(rot===90){ x=W-yd; y=xdL; }
+    else if(rot===180){ x=W-xdL; y=H-yd; }
+    else { x=yd; y=H-xdL; }
+
+    page.drawText(text,{ x, y, size, font, color, opacity:cfg.opacity, rotate:degrees(rot) });
+  });
+
+  doc.__qpdfWatermarked=true;
+  doc.__qpdfPdfNo=stamp.pdfNo;
+}
+
+/* SINGLE common final save step for every tool */
+async function finalizeAndSave(doc,toolName,filename){
+  if(!hasPDFLib()) throw Error("pdf-lib is not loaded");
+  const stamp=makeDocumentStamp(toolName);
+  await applyQpdfWatermark(doc,{ stamp, toolName });
+  const bytes=await doc.save();
+  downloadBlob(new Blob([bytes],{type:"application/pdf"}),filename);
+  logPdfGeneration(stamp,doc.getPageCount());
+  return stamp;
+}
+
+/* ============================================================
+   Filename handling
+   ============================================================ */
 function sanitizeFilename(raw,fallback){
   let name=(raw||"").trim();
   if(!name)name=fallback;
@@ -720,7 +1254,9 @@ wireFilenamePreview("rotateFilename","rotateFilenamePreview","rotated");
 wireFilenamePreview("resizeFilename","resizeFilenamePreview","resized");
 wireFilenamePreview("reorderFilename","reorderFilenamePreview","reordered");
 
-/* Camera state */
+/* ============================================================
+   Camera state
+   ============================================================ */
 const camModal=$("#camModal"),cropModal=$("#cropModal");
 const camVideo=$("#camVideo"),camMsg=$("#camMsg"),camGuide=$("#camGuide");
 const cropStage=$("#cropStage"),cropWrap=$("#cropWrap"),cropImg=$("#cropImg"),
@@ -730,9 +1266,7 @@ const handles=Array.from(cropWrap.querySelectorAll(".handle"));
 let stream=null,facing="environment",capturedCanvas=null,dragIdx=-1,torchOn=false,torchSupported=false;
 let quad=[{x:.04,y:.04},{x:.96,y:.04},{x:.96,y:.96},{x:.04,y:.96}];
 
-function isSecureOrigin(){
-  return window.isSecureContext === true;
-}
+function isSecureOrigin(){return window.isSecureContext===true}
 function openModal(el){el.hidden=false;document.body.style.overflow="hidden"}
 function closeModal(el){el.hidden=true;if(camModal.hidden&&cropModal.hidden)document.body.style.overflow=""}
 function stopCamera(){
@@ -743,14 +1277,21 @@ function stopCamera(){
 }
 function closeScanner(){stopCamera();closeModal(camModal);closeModal(cropModal);capturedCanvas=null}
 
-function showCameraMessage(html){
+function showCameraMessage(title,subHtml,btnLabel){
   camMsg.hidden=false;
-  camMsg.innerHTML="";
-  const d=document.createElement("div");
-  d.style.maxWidth="320px";
-  d.innerHTML=html;
-  camMsg.append(d);
+  camMsg.innerHTML=
+    '<div style="max-width:320px">'+
+      '<div class="msg-title">'+escapeHtml(title)+'</div>'+
+      '<div class="msg-sub">'+(subHtml||"")+'</div>'+
+      (btnLabel?'<button id="msgNativeBtn">'+escapeHtml(btnLabel)+'</button>':'')+
+    '</div>';
   camGuide.style.display="none";
+  if(btnLabel){
+    setTimeout(()=>{
+      const b=$("#msgNativeBtn");
+      if(b) b.onclick=()=>{closeScanner();camInput.click()};
+    },0);
+  }
 }
 
 async function startCamera(){
@@ -759,93 +1300,50 @@ async function startCamera(){
   camGuide.style.display="none";
 
   if(!isSecureOrigin()){
-    showCameraMessage(`
-      <div style="font-weight:700;margin-bottom:8px">Scanner camera needs HTTPS or localhost</div>
-      <div style="font-size:12px;color:#ddd;line-height:1.55;margin-bottom:12px">
-        Current origin: <b>${location.protocol || "file://"}</b><br>
-        Open via <b>http://localhost:8080/app.html</b> or an <b>https://</b> link for the live 3:4 scanner.
-      </div>
-      <button id="msgNativeBtn" style="padding:12px 20px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-weight:700;font-size:14px">
-        Use phone camera app instead
-      </button>
-    `);
-    setTimeout(()=>{
-      const b=$("#msgNativeBtn");
-      if(b)b.onclick=()=>{closeScanner();camInput.click()};
-    },0);
+    showCameraMessage(
+      "Scanner camera needs HTTPS or localhost",
+      'Current origin: <b>'+escapeHtml(location.protocol||"file://")+'</b><br>'+
+      'Open via <b>http://localhost:8080/app.html</b> or an <b>https://</b> link for the live 3:4 scanner.',
+      "Use phone camera app instead"
+    );
+    return;
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    showCameraMessage("Live camera API not available","This browser does not support camera capture.","Use phone camera app instead");
     return;
   }
 
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    showCameraMessage(`<div>Live camera API not available in this browser.</div>`);
-    return;
-  }
-
-  /* Prefer native 3:4 portrait sensor stream */
-  const constraintAttempts = [
-    { audio:false, video:{
-        facingMode:{ideal:facing},
-        width:{ideal:1536}, height:{ideal:2048},
-        aspectRatio:{ideal:0.75}
-    }},
-    { audio:false, video:{
-        facingMode:{ideal:facing},
-        width:{ideal:1200}, height:{ideal:1600},
-        aspectRatio:{ideal:0.75}
-    }},
-    { audio:false, video:{
-        facingMode:{ideal:facing},
-        width:{ideal:1080}, height:{ideal:1440},
-        aspectRatio:{ideal:0.75}
-    }},
-    { audio:false, video:{
-        facingMode:{ideal:facing},
-        width:{ideal:1920}, height:{ideal:1080}
-    }},
-    { audio:false, video:{ facingMode:{ideal:facing} } },
-    { audio:false, video:true }
+  const constraintAttempts=[
+    {audio:false,video:{facingMode:{ideal:facing},width:{ideal:1536},height:{ideal:2048},aspectRatio:{ideal:0.75}}},
+    {audio:false,video:{facingMode:{ideal:facing},width:{ideal:1200},height:{ideal:1600},aspectRatio:{ideal:0.75}}},
+    {audio:false,video:{facingMode:{ideal:facing},width:{ideal:1080},height:{ideal:1440},aspectRatio:{ideal:0.75}}},
+    {audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}},
+    {audio:false,video:{facingMode:{ideal:facing}}},
+    {audio:false,video:true}
   ];
 
   let lastErr=null;
   for(const c of constraintAttempts){
-    try{
-      stream=await navigator.mediaDevices.getUserMedia(c);
-      break;
-    }catch(err){
+    try{ stream=await navigator.mediaDevices.getUserMedia(c); break; }
+    catch(err){
       lastErr=err;
-      if(err && (err.name==="NotAllowedError" || err.name==="PermissionDeniedError")){
-        break;
-      }
+      if(err&&(err.name==="NotAllowedError"||err.name==="PermissionDeniedError")) break;
     }
   }
-
   if(!stream){
     const name=lastErr?lastErr.name:"Error";
     const detail=lastErr?lastErr.message:"";
-    showCameraMessage(`
-      <div style="font-weight:700;margin-bottom:8px">Camera could not start</div>
-      <div style="font-size:12px;color:#ddd;line-height:1.55;margin-bottom:12px">
-        ${name}: ${detail||"Permission denied or camera busy."}
-      </div>
-      <button id="msgNativeBtn2" style="padding:12px 20px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-weight:700;font-size:14px">
-        Use phone camera app instead
-      </button>
-    `);
-    setTimeout(()=>{
-      const b=$("#msgNativeBtn2");
-      if(b)b.onclick=()=>{closeScanner();camInput.click()};
-    },0);
+    showCameraMessage("Camera could not start",escapeHtml(name)+": "+escapeHtml(detail||"Permission denied or camera busy."),"Use phone camera app instead");
     return;
   }
 
   camVideo.srcObject=stream;
   try{await camVideo.play()}catch(_){}
-
   camMsg.hidden=true;
   camGuide.style.display="";
 
   const track=stream.getVideoTracks()[0];
-  if(track && track.getCapabilities){
+  if(track&&track.getCapabilities){
     const caps=track.getCapabilities();
     torchSupported=!!caps.torch;
   }
@@ -862,55 +1360,33 @@ $("#camTorch").onclick=async()=>{
   if(!track)return;
   try{
     torchOn=!torchOn;
-    await track.applyConstraints({ advanced:[{ torch: torchOn }] });
+    await track.applyConstraints({advanced:[{torch:torchOn}]});
     $("#camTorch").classList.toggle("active",torchOn);
-  }catch(_){
-    toast("Torch not supported on this device.","bad");
-  }
+  }catch(_){ toast("Torch not supported on this device.","bad"); }
 };
 
-/* Capture: center-crop the video sensor to match the visible 3:4 viewfinder */
 function captureFromVideo3x4(){
-  const vw=camVideo.videoWidth, vh=camVideo.videoHeight;
+  const vw=camVideo.videoWidth,vh=camVideo.videoHeight;
   if(!vw||!vh)return null;
-
-  const targetAR=3/4;          /* 0.75 */
-  const videoAR=vw/vh;
-
-  let sx=0, sy=0, sw=vw, sh=vh;
-  if(videoAR > targetAR){
-    /* Video is wider than 3:4 -> crop left & right */
-    sw=Math.round(vh * targetAR);
-    sx=Math.round((vw - sw)/2);
-  }else if(videoAR < targetAR){
-    /* Video is taller/narrower than 3:4 -> crop top & bottom */
-    sh=Math.round(vw / targetAR);
-    sy=Math.round((vh - sh)/2);
-  }
-
-  /* Cap resolution to keep mobile crop responsive */
-  let outW=Math.round(sw), outH=Math.round(sh);
+  const targetAR=3/4, videoAR=vw/vh;
+  let sx=0,sy=0,sw=vw,sh=vh;
+  if(videoAR>targetAR){ sw=Math.round(vh*targetAR); sx=Math.round((vw-sw)/2); }
+  else if(videoAR<targetAR){ sh=Math.round(vw/targetAR); sy=Math.round((vh-sh)/2); }
+  let outW=Math.round(sw),outH=Math.round(sh);
   const MAX_H=2200;
-  if(outH > MAX_H){
-    const sc=MAX_H/outH;
-    outW=Math.max(1,Math.round(outW*sc));
-    outH=MAX_H;
-  }
-
+  if(outH>MAX_H){ const sc=MAX_H/outH; outW=Math.max(1,Math.round(outW*sc)); outH=MAX_H; }
   const c=document.createElement("canvas");
   c.width=outW;c.height=outH;
   const ctx=c.getContext("2d",{alpha:false});
   ctx.fillStyle="#fff";ctx.fillRect(0,0,outW,outH);
-  ctx.drawImage(camVideo, sx, sy, sw, sh, 0, 0, outW, outH);
+  ctx.drawImage(camVideo,sx,sy,sw,sh,0,0,outW,outH);
   return c;
 }
 
 $("#camShoot").onclick=()=>{
-  if(!camVideo.videoWidth||!camVideo.videoHeight){
-    toast("Camera not ready yet.","bad");return;
-  }
+  if(!camVideo.videoWidth||!camVideo.videoHeight){ toast("Camera not ready yet.","bad"); return; }
   const c=captureFromVideo3x4();
-  if(!c){toast("Could not capture frame.","bad");return}
+  if(!c){ toast("Could not capture frame.","bad"); return; }
   openCrop(c);
 };
 $("#camUseFile").onclick=()=>{closeScanner();camInput.click()};
@@ -929,7 +1405,9 @@ camInput.onchange=()=>{
   img.src=url;
 };
 
-/* Navigation */
+/* ============================================================
+   Navigation
+   ============================================================ */
 function showHome(){
   stopCamera();
   closeModal(camModal);closeModal(cropModal);
@@ -947,13 +1425,9 @@ document.querySelectorAll("[data-back]").forEach(b=>b.onclick=showHome);
 document.querySelectorAll(".tool-card").forEach(card=>{
   card.onclick=()=>{
     const tool=card.dataset.tool;
-    if(tool==="scan"){
-      showPanel("scan");renderScanPanel();
-    }else if(tool==="image"){
-      showPanel("image");renderImagePanel();
-    }else{
-      showPanel(tool);
-    }
+    if(tool==="scan"){showPanel("scan");renderScanPanel();}
+    else if(tool==="image"){showPanel("image");renderImagePanel();}
+    else{showPanel(tool);}
   };
 });
 $("#searchInput").oninput=e=>{
@@ -962,15 +1436,19 @@ $("#searchInput").oninput=e=>{
     c.classList.toggle("hide", q && !c.querySelector(".tool-name").textContent.toLowerCase().includes(q));
   });
 };
+document.querySelectorAll(".fileDrop").forEach(d=>{
+  d.tabIndex=0;d.setAttribute("role","button");
+  d.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); d.click(); }});
+});
 
-/* Shared photos state */
+/* ============================================================
+   Shared photos state (Scan + Image tools)
+   ============================================================ */
 const photoState={photos:[]};
 function addPhotos(files){
   const imgs=[...files].filter(f=>f.type.startsWith("image/"));
   if(!imgs.length){toast("No images found.","bad");return}
-  imgs.forEach(f=>photoState.photos.push({
-    file:f,url:URL.createObjectURL(f),rotation:0,id:uid(),w:0,h:0
-  }));
+  imgs.forEach(f=>photoState.photos.push({file:f,url:URL.createObjectURL(f),rotation:0,id:uid(),w:0,h:0}));
   renderScanPanel();renderImagePanel();
 }
 function renderPhotoList(container,emptyEl,onChange){
@@ -1003,7 +1481,8 @@ function renderPhotoList(container,emptyEl,onChange){
     btns.forEach(([txt,title,fn,dis])=>{
       const b=document.createElement("button");
       b.className="iconBtn"+(txt==="×"?" danger":"");
-      b.title=title;b.textContent=txt;b.disabled=!!dis;b.onclick=fn;
+      b.title=title;b.setAttribute("aria-label",title);
+      b.textContent=txt;b.disabled=!!dis;b.onclick=fn;
       a.append(b);
     });
     container.append(d);
@@ -1016,7 +1495,9 @@ function renderPhotoList(container,emptyEl,onChange){
   });
 }
 
-/* Scan panel */
+/* ============================================================
+   Scan panel
+   ============================================================ */
 function renderScanPanel(){
   renderPhotoList($("#scanPhotoList"),$("#scanEmpty"),()=>{renderScanPanel();renderImagePanel()});
   const has=photoState.photos.length>0;
@@ -1024,30 +1505,31 @@ function renderScanPanel(){
   $("#scanPreviewCard").style.display=has?"block":"none";
   if(has)renderPreviewInto($("#scanPreview"),"scan");
 }
-$("#startScanBtn").onclick=()=>{
-  openModal(camModal);
-  startCamera();
-};
+$("#startScanBtn").onclick=()=>{ openModal(camModal); startCamera(); };
 
 $("#scanDownload").onclick=async()=>{
   if(!photoState.photos.length){toast("Add at least one page.","bad");return}
-  const btn=$("#scanDownload");btn.disabled=true;const old=btn.textContent;
+  const btn=$("#scanDownload");btn.disabled=true;const old=btn.innerHTML;
   try{
-    btn.textContent="Building PDF…";
-    const blob=await buildPhotoPdf((i,total)=>{btn.textContent="Page "+i+" / "+total},
-      {pageSize:$("#scanPageSize").value,margin:$("#scanMargin").value,
-       border:$("#scanBorder").value,borderColor:$("#scanBorderColor").value,
-       marginColor:$("#scanMarginColor").value,quality:$("#scanQuality").value,
-       autoOrient:$("#scanAutoOrient").checked});
+    btn.innerHTML="Building PDF…";
+    const cfg={
+      pageSize:$("#scanPageSize").value,margin:$("#scanMargin").value,
+      border:$("#scanBorder").value,borderColor:$("#scanBorderColor").value,
+      marginColor:$("#scanMarginColor").value,quality:$("#scanQuality").value,
+      autoOrient:$("#scanAutoOrient").checked
+    };
+    const doc=await buildPhotoPdfDocument((i,total)=>{btn.innerHTML="Page "+i+" / "+total},cfg);
     const fname=sanitizeFilename($("#scanFilename").value,"scanned-document");
-    downloadBlob(blob,fname);
-    toast("Saved as "+fname,"ok");
+    const stamp=await finalizeAndSave(doc,"scan",fname);
+    toast("Saved "+fname+" · #"+stamp.pdfNo,"ok");
   }catch(e){
-    console.error(e);toast("Could not create PDF: "+(e.message||"unknown"),"bad");
-  }finally{btn.textContent=old;btn.disabled=!photoState.photos.length}
+    console.error(e);toast("Could not create PDF: "+friendlyErr(e),"bad");
+  }finally{btn.innerHTML=old;btn.disabled=!photoState.photos.length}
 };
 
-/* Image panel */
+/* ============================================================
+   Image panel
+   ============================================================ */
 function renderImagePanel(){
   renderPhotoList($("#imagePhotoList"),$("#imageEmpty"),()=>{renderScanPanel();renderImagePanel()});
   const has=photoState.photos.length>0;
@@ -1062,23 +1544,27 @@ $("#scanImageInput").onchange=()=>{
 };
 $("#imageDownload").onclick=async()=>{
   if(!photoState.photos.length){toast("Add at least one image.","bad");return}
-  const btn=$("#imageDownload");btn.disabled=true;const old=btn.textContent;
+  const btn=$("#imageDownload");btn.disabled=true;const old=btn.innerHTML;
   try{
-    btn.textContent="Building PDF…";
-    const blob=await buildPhotoPdf((i,total)=>{btn.textContent="Page "+i+" / "+total},
-      {pageSize:$("#imgPageSize").value,margin:$("#imgMargin").value,
-       border:$("#imgBorder").value,borderColor:"black",
-       marginColor:"white",quality:$("#imgQuality").value,
-       autoOrient:true});
+    btn.innerHTML="Building PDF…";
+    const cfg={
+      pageSize:$("#imgPageSize").value,margin:$("#imgMargin").value,
+      border:$("#imgBorder").value,borderColor:"black",
+      marginColor:"white",quality:$("#imgQuality").value,
+      autoOrient:true
+    };
+    const doc=await buildPhotoPdfDocument((i,total)=>{btn.innerHTML="Page "+i+" / "+total},cfg);
     const fname=sanitizeFilename($("#imageFilename").value,"images");
-    downloadBlob(blob,fname);
-    toast("Saved as "+fname,"ok");
+    const stamp=await finalizeAndSave(doc,"image",fname);
+    toast("Saved "+fname+" · #"+stamp.pdfNo,"ok");
   }catch(e){
-    console.error(e);toast("Could not create PDF: "+(e.message||"unknown"),"bad");
-  }finally{btn.textContent=old;btn.disabled=!photoState.photos.length}
+    console.error(e);toast("Could not create PDF: "+friendlyErr(e),"bad");
+  }finally{btn.innerHTML=old;btn.disabled=!photoState.photos.length}
 };
 
-/* Preview + PDF photo builder */
+/* ============================================================
+   Preview + photo → PDF (now via pdf-lib, so watermarking is unified)
+   ============================================================ */
 const PDF_SIZES={a4:[595.28,841.89],letter:[612,792],legal:[612,1008]};
 function getPageForPhoto(p,cfg){
   let w,h;
@@ -1121,7 +1607,7 @@ function renderPreviewInto(box,which){
     const l=layoutPhoto(p,cfg);
     const sc=Math.min(1,vw/l.w);
     const page=document.createElement("div");page.className="page";
-    page.style.background=cfg.marginColor==="black"?"#000":"#fff";
+    page.style.background=cfg.marginColor==="black"?"#17120D":"#FFFDF8";
     page.style.width=l.w+"px";page.style.height=l.h+"px";
     page.style.transform="scale("+sc+")";page.style.transformOrigin="top center";
     page.style.marginBottom=(-l.h*(1-sc))+"px";
@@ -1137,19 +1623,13 @@ function renderPreviewInto(box,which){
       b.style.left=bw/2+"px";b.style.top=bw/2+"px";
       b.style.width=Math.max(0,l.w-bw)+"px";
       b.style.height=Math.max(0,l.h-bw)+"px";
-      b.style.border=bw+"px solid "+(cfg.borderColor==="white"?"#fff":"#000");
+      b.style.border=bw+"px solid "+(cfg.borderColor==="white"?"#FFFDF8":"#17120D");
       page.append(b);
     }
     box.append(page);
   });
 }
 
-class BW{
-  constructor(){this.a=[];this.n=0;this.e=new TextEncoder}
-  str(s){const b=this.e.encode(s);this.a.push(b);this.n+=b.length}
-  bytes(b){this.a.push(b);this.n+=b.length}
-  blob(){return new Blob(this.a,{type:"application/pdf"})}
-}
 function loadImg(url){
   return new Promise((res,rej)=>{
     const i=new Image;i.onload=()=>res(i);
@@ -1174,50 +1654,44 @@ function encodeJpeg(img,q,rotation){
   for(let i=0;i<data.length;i++)u[i]=data.charCodeAt(i);
   return {bytes:u,w:outW,h:outH};
 }
-async function buildPhotoPdf(onProgress,cfg){
-  const w=new BW;
-  w.bytes(new Uint8Array([37,80,68,70,45,49,46,55,10,37,226,227,207,211,10]));
-  const off=[];const kids=[];let n=3;
-  const begin=x=>{off[x]=w.n;w.str(x+" 0 obj\n")};
-  const end=()=>w.str("\nendobj\n");
+
+/* Build a photo PDF document (returns PDFDocument; watermark added in finalizeAndSave) */
+async function buildPhotoPdfDocument(onProgress,cfg){
+  if(!hasPDFLib()) throw Error("pdf-lib is not loaded");
+  const { PDFDocument, rgb }=PDFLib;
+  const doc=await PDFDocument.create();
   const border=Math.max(0,+cfg.border||0);
-  const bc=cfg.borderColor==="white"?"1 1 1":"0 0 0";
-  const marginRgb=cfg.marginColor==="black"?"0 0 0":"1 1 1";
+  const bc=cfg.borderColor==="white"?rgb(1,1,1):rgb(0,0,0);
+  const marginBlack=cfg.marginColor==="black";
   let idx=0;
   for(const p of photoState.photos){
-    idx++;if(onProgress)onProgress(idx,photoState.photos.length);
+    idx++; if(onProgress) onProgress(idx,photoState.photos.length);
     let im,j,l;
     try{
       im=await loadImg(p.url);
       j=encodeJpeg(im,cfg.quality,p.rotation);
       l=layoutPhoto(p,cfg);
-    }catch(e){throw Error('Photo "'+p.file.name+'": '+(e.message||"could not process"))}
-    const io=n++,co=n++,po=n++;kids.push(po);
-    begin(io);
-    w.str(`<< /Type /XObject /Subtype /Image /Width ${j.w} /Height ${j.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.bytes.length} >>\nstream\n`);
-    w.bytes(j.bytes);w.str("\nendstream");end();
-    let c=`q ${marginRgb} rg 0 0 ${l.w.toFixed(3)} ${l.h.toFixed(3)} re f Q`;
-    c+=` q ${l.dw.toFixed(3)} 0 0 ${l.dh.toFixed(3)} ${l.x.toFixed(3)} ${l.y.toFixed(3)} cm /Im0 Do Q`;
-    if(border>0){
-      const x=border/2,y=border/2;
-      const bw=Math.max(0,l.w-border),bh=Math.max(0,l.h-border);
-      c+=` q ${border.toFixed(3)} w ${bc} RG ${x.toFixed(3)} ${y.toFixed(3)} ${bw.toFixed(3)} ${bh.toFixed(3)} re S Q`;
+    }catch(e){ throw Error('Photo "'+p.file.name+'": '+(e.message||"could not process")) }
+    const img=await doc.embedJpg(j.bytes);
+    const page=doc.addPage([l.w,l.h]);
+    if(marginBlack){
+      page.drawRectangle({x:0,y:0,width:l.w,height:l.h,color:rgb(0,0,0)});
     }
-    begin(co);w.str(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);end();
-    begin(po);
-    w.str(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${l.w.toFixed(3)} ${l.h.toFixed(3)}] /Resources << /XObject << /Im0 ${io} 0 R >> >> /Contents ${co} 0 R >>`);
-    end();
+    page.drawImage(img,{x:l.x,y:l.y,width:l.dw,height:l.dh});
+    if(border>0){
+      page.drawRectangle({
+        x:border/2,y:border/2,
+        width:Math.max(0,l.w-border),height:Math.max(0,l.h-border),
+        borderWidth:border,borderColor:bc
+      });
+    }
   }
-  begin(1);w.str("<< /Type /Catalog /Pages 2 0 R >>");end();
-  begin(2);w.str(`<< /Type /Pages /Kids [${kids.map(x=>x+" 0 R").join(" ")}] /Count ${kids.length} >>`);end();
-  const xo=w.n,total=n;
-  w.str(`xref\n0 ${total}\n0000000000 65535 f \n`);
-  for(let i=1;i<total;i++)w.str(String(off[i]||0).padStart(10,"0")+" 00000 n \n");
-  w.str(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`);
-  return w.blob();
+  return doc;
 }
 
-/* Crop UI */
+/* ============================================================
+   Crop UI
+   ============================================================ */
 function openCrop(canvas){
   capturedCanvas=canvas;
   closeModal(camModal);
@@ -1348,7 +1822,9 @@ $("#cropApply").onclick=async()=>{
   }finally{proc.hidden=true;btn.disabled=false}
 };
 
-/* Merge / Split / Rotate / Resize / Reorder */
+/* ============================================================
+   MERGE
+   ============================================================ */
 let mergeFiles=[];
 $("#mergeDrop").onclick=()=>$("#mergeInput").click();
 $("#mergeInput").onchange=()=>{
@@ -1361,9 +1837,9 @@ function renderMergeList(){
   $("#mergeGo").disabled=mergeFiles.length<2;
   mergeFiles.forEach((f,i)=>{
     const d=document.createElement("div");d.className="photoItem";
-    d.innerHTML=`<div class="thumb" style="display:flex;align-items:center;justify-content:center;font-size:24px">📄</div>
+    d.innerHTML=`<div class="thumb" style="display:grid;place-items:center;font-size:22px;color:var(--gold)">❦</div>
       <div class="meta"><div class="name"></div><div class="sub"></div></div>
-      <div class="actions"><button class="iconBtn danger">×</button></div>`;
+      <div class="actions"><button class="iconBtn danger" aria-label="Remove">×</button></div>`;
     d.querySelector(".name").textContent=f.name;
     d.querySelector(".sub").textContent=fmt(f.size);
     d.querySelector(".iconBtn").onclick=()=>{mergeFiles.splice(i,1);renderMergeList()};
@@ -1381,16 +1857,18 @@ $("#mergeGo").onclick=async()=>{
       const pages=await out.copyPages(src,src.getPageIndices());
       pages.forEach(p=>out.addPage(p));
     }
-    const bytes=await out.save();
     const fname=sanitizeFilename($("#mergeFilename").value,"merged");
-    downloadBlob(new Blob([bytes],{type:"application/pdf"}),fname);
-    st.textContent="Saved as "+fname;st.className="status ok";
+    const stamp=await finalizeAndSave(out,"merge",fname);
+    st.textContent="Saved as "+fname+" · #"+stamp.pdfNo;st.className="status ok";
     toast("Saved as "+fname,"ok");
   }catch(e){
-    console.error(e);st.textContent="Error: "+(e.message||"unknown");st.className="status bad";
+    console.error(e);st.textContent="Error: "+friendlyErr(e);st.className="status bad";
   }
 };
 
+/* ============================================================
+   SPLIT
+   ============================================================ */
 let splitFile=null,splitPageCount=0;
 $("#splitDrop").onclick=()=>$("#splitInput").click();
 $("#splitInput").onchange=async()=>{
@@ -1408,7 +1886,7 @@ $("#splitInput").onchange=async()=>{
     $("#splitGo").disabled=false;
     $("#splitRange").value="1-"+splitPageCount;
   }catch(e){
-    console.error(e);toast("Could not read PDF.","bad");
+    console.error(e);toast("Could not read PDF: "+friendlyErr(e),"bad");
   }
 };
 $("#splitGo").onclick=async()=>{
@@ -1422,13 +1900,12 @@ $("#splitGo").onclick=async()=>{
     const out=await PDFDocument.create();
     const pages=await out.copyPages(src,range);
     pages.forEach(p=>out.addPage(p));
-    const bytes=await out.save();
     const fname=sanitizeFilename($("#splitFilename").value,"split-pages");
-    downloadBlob(new Blob([bytes],{type:"application/pdf"}),fname);
-    st.textContent="Saved as "+fname+" ("+range.length+" pages)";st.className="status ok";
+    const stamp=await finalizeAndSave(out,"split",fname);
+    st.textContent="Saved as "+fname+" ("+range.length+" pages) · #"+stamp.pdfNo;st.className="status ok";
     toast("Saved as "+fname,"ok");
   }catch(e){
-    console.error(e);st.textContent="Error: "+(e.message||"unknown");st.className="status bad";
+    console.error(e);st.textContent="Error: "+friendlyErr(e);st.className="status bad";
   }
 };
 function parsePageRange(str,max){
@@ -1448,6 +1925,9 @@ function parsePageRange(str,max){
   return [...new Set(out)].sort((a,b)=>a-b);
 }
 
+/* ============================================================
+   ROTATE
+   ============================================================ */
 let rotateFile=null;
 $("#rotateDrop").onclick=()=>$("#rotateInput").click();
 $("#rotateInput").onchange=()=>{
@@ -1469,16 +1949,18 @@ $("#rotateGo").onclick=async()=>{
     const pages=doc.getPages();
     const targets=which==="all"?pages:which==="first"?[pages[0]]:[pages[pages.length-1]];
     targets.forEach(p=>p.setRotation(degrees(angle)));
-    const bytes=await doc.save();
     const fname=sanitizeFilename($("#rotateFilename").value,"rotated");
-    downloadBlob(new Blob([bytes],{type:"application/pdf"}),fname);
-    st.textContent="Saved as "+fname;st.className="status ok";
+    const stamp=await finalizeAndSave(doc,"rotate",fname);
+    st.textContent="Saved as "+fname+" · #"+stamp.pdfNo;st.className="status ok";
     toast("Saved as "+fname,"ok");
   }catch(e){
-    console.error(e);st.textContent="Error: "+(e.message||"unknown");st.className="status bad";
+    console.error(e);st.textContent="Error: "+friendlyErr(e);st.className="status bad";
   }
 };
 
+/* ============================================================
+   RESIZE
+   ============================================================ */
 let resizeFile=null;
 $("#resizeDrop").onclick=()=>$("#resizeInput").click();
 $("#resizeInput").onchange=()=>{
@@ -1509,16 +1991,18 @@ $("#resizeGo").onclick=async()=>{
         p.setSize(w,h);
       }
     });
-    const bytes=await doc.save();
     const fname=sanitizeFilename($("#resizeFilename").value,"resized");
-    downloadBlob(new Blob([bytes],{type:"application/pdf"}),fname);
-    st.textContent="Saved as "+fname;st.className="status ok";
+    const stamp=await finalizeAndSave(doc,"resize",fname);
+    st.textContent="Saved as "+fname+" · #"+stamp.pdfNo;st.className="status ok";
     toast("Saved as "+fname,"ok");
   }catch(e){
-    console.error(e);st.textContent="Error: "+(e.message||"unknown");st.className="status bad";
+    console.error(e);st.textContent="Error: "+friendlyErr(e);st.className="status bad";
   }
 };
 
+/* ============================================================
+   REORDER
+   ============================================================ */
 let reorderFile=null,reorderOrder=[];
 $("#reorderDrop").onclick=()=>$("#reorderInput").click();
 $("#reorderInput").onchange=async()=>{
@@ -1535,7 +2019,7 @@ $("#reorderInput").onchange=async()=>{
     $("#reorderGo").disabled=false;
     $("#reorderHint").style.display="block";
   }catch(e){
-    console.error(e);toast("Could not read PDF.","bad");
+    console.error(e);toast("Could not read PDF: "+friendlyErr(e),"bad");
   }
 };
 function renderReorderList(){
@@ -1543,11 +2027,11 @@ function renderReorderList(){
   reorderOrder.forEach((pageIdx,i)=>{
     const d=document.createElement("div");d.className="pdfPage";
     d.innerHTML=`<div class="num">${i+1}</div>
-      <div class="thumb2" style="display:flex;align-items:center;justify-content:center;background:var(--card);color:var(--muted);font-size:11px">P${pageIdx+1}</div>
+      <div class="thumb2">P${pageIdx+1}</div>
       <div class="meta"><div class="name">Page ${pageIdx+1}</div></div>
       <div class="actions">
-        <button class="iconBtn" data-act="up">↑</button>
-        <button class="iconBtn" data-act="down">↓</button>
+        <button class="iconBtn" data-act="up" aria-label="Move up">↑</button>
+        <button class="iconBtn" data-act="down" aria-label="Move down">↓</button>
       </div>`;
     d.querySelector('[data-act="up"]').onclick=()=>{
       if(i===0)return;
@@ -1571,13 +2055,12 @@ $("#reorderGo").onclick=async()=>{
     const out=await PDFDocument.create();
     const pages=await out.copyPages(src,reorderOrder);
     pages.forEach(p=>out.addPage(p));
-    const bytes=await out.save();
     const fname=sanitizeFilename($("#reorderFilename").value,"reordered");
-    downloadBlob(new Blob([bytes],{type:"application/pdf"}),fname);
-    st.textContent="Saved as "+fname;st.className="status ok";
+    const stamp=await finalizeAndSave(out,"reorder",fname);
+    st.textContent="Saved as "+fname+" · #"+stamp.pdfNo;st.className="status ok";
     toast("Saved as "+fname,"ok");
   }catch(e){
-    console.error(e);st.textContent="Error: "+(e.message||"unknown");st.className="status bad";
+    console.error(e);st.textContent="Error: "+friendlyErr(e);st.className="status bad";
   }
 };
 
